@@ -1,0 +1,33 @@
+---
+import type { Level } from '~/levels/types';
+import Portrait from '~/components/Portrait.astro';
+import Icon from '~/components/Icon.astro';
+import { isPortrait } from '~/lib/icons';
+
+interface Props {
+  level: Level;
+}
+const { level } = Astro.props;
+const portraitName = level.npc.portraitIcon;
+const usePortrait = isPortrait(portraitName as string);
+---
+
+<aside class="story">
+  <div class="story__roundel" aria-hidden="true">
+    {usePortrait
+      ? <Portrait name={portraitName as any} size={72} class="story__portrait" />
+      : <Icon name={portraitName} class="story__portrait" />}
+  </div>
+  <div>
+    <header class="story__header">
+      <p class="story__name">{level.npc.name.toUpperCase()}</p>
+      <p class="story__role">— Incoming Transmission —</p>
+    </header>
+    <div class="story__lines">
+      {level.npc.dialogue.map((line: string) => <p>{line}</p>)}
+    </div>
+    <p class="story__concept">
+      <strong>Objective</strong> · {level.concept}
+    </p>
+  </div>
+</aside>

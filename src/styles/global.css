@@ -1,0 +1,401 @@
+@import './tokens.css';
+
+/* ----------------------------------------------------------
+ * Reset
+ * ---------------------------------------------------------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg-canvas);
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--lh-body);
+  color: var(--fg-default);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(at 18% 8%,  rgba(45, 212, 255, 0.06), transparent 55%),
+    radial-gradient(at 86% 92%, rgba(255, 95, 191, 0.05), transparent 55%),
+    radial-gradient(at 50% 50%, rgba(255, 227, 90, 0.025), transparent 70%);
+  position: relative;
+  isolation: isolate;
+}
+
+/* Subtle global starfield + scanlines, behind everything */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,0.6), transparent 50%),
+    radial-gradient(1px 1px at 78% 32%, rgba(255,255,255,0.5), transparent 50%),
+    radial-gradient(1px 1px at 28% 62%, rgba(45,212,255,0.7), transparent 50%),
+    radial-gradient(1px 1px at 88% 78%, rgba(255,255,255,0.4), transparent 50%),
+    radial-gradient(1px 1px at 44% 84%, rgba(255,227,90,0.6), transparent 50%),
+    radial-gradient(1px 1px at 64% 14%, rgba(255,95,191,0.6), transparent 50%);
+  background-size: 100% 100%;
+  opacity: 0.85;
+}
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0 2px, rgba(255,255,255,0.022) 2px 3px);
+}
+
+img, svg, video { display: block; max-width: 100%; }
+
+/* ----------------------------------------------------------
+ * Typography
+ * ---------------------------------------------------------- */
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-display);
+  color: var(--fg-default);
+  margin: 0;
+}
+
+h1 { font-size: clamp(1.75rem, 3.6vw + 0.5rem, var(--text-4xl)); }
+h2 { font-size: clamp(1.25rem, 2vw + 0.5rem, var(--text-2xl)); }
+h3 { font-size: var(--text-xl); }
+h4 { font-size: var(--text-lg); }
+
+p { margin: 0; text-wrap: pretty; }
+p + p { margin-top: var(--space-3); }
+
+a {
+  color: var(--link);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(45, 212, 255, 0.45);
+  text-underline-offset: 4px;
+  transition: color 160ms, text-decoration-color 160ms;
+}
+a:hover { color: var(--link-strong); text-decoration-color: currentColor; }
+
+strong { font-weight: 600; color: var(--fg-default); }
+em { color: var(--accent); font-style: normal; }
+
+code, pre, .mono, kbd {
+  font-family: var(--font-mono);
+  font-feature-settings: 'liga' 0, 'calt' 0;
+}
+
+::selection {
+  background: rgba(255, 227, 90, 0.45);
+  color: var(--fg-on-accent);
+}
+
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--space-950); }
+::-webkit-scrollbar-thumb {
+  background: var(--space-700);
+  border: 2px solid var(--space-950);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--cyan-600); }
+
+/* Eyebrow / HUD label */
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* ----------------------------------------------------------
+ * Focus
+ * ---------------------------------------------------------- */
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+button:focus-visible,
+a:focus-visible,
+[role='button']:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ----------------------------------------------------------
+ * Page chrome — full-width shell with comfortable padding
+ * ---------------------------------------------------------- */
+
+.app-shell {
+  width: 100%;
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: clamp(var(--space-5), 3vw, var(--space-7))
+           clamp(var(--space-4), 3vw, var(--space-7))
+           var(--space-9);
+}
+
+.app-shell--wide {
+  max-width: 100%;
+  padding-left: clamp(var(--space-4), 2.4vw, var(--space-7));
+  padding-right: clamp(var(--space-4), 2.4vw, var(--space-7));
+}
+
+/* ----------------------------------------------------------
+ * Topbar — cabinet header strip
+ * ---------------------------------------------------------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) clamp(var(--space-4), 3vw, var(--space-7));
+  background: linear-gradient(180deg,
+    rgba(5, 5, 22, 0.9) 0%,
+    rgba(5, 5, 22, 0.78) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(45, 212, 255, 0.22);
+  box-shadow: 0 1px 0 rgba(255, 227, 90, 0.18);
+}
+
+.topbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-decoration: none;
+  color: inherit;
+}
+.topbar__brand-mark {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  letter-spacing: 0.14em;
+  color: var(--cyan-300);
+  text-shadow: var(--glow-cyan);
+}
+.topbar__brand-mark .accent { color: var(--accent); text-shadow: var(--glow-yellow); }
+.topbar__brand-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+@media (max-width: 640px) {
+  .topbar__brand-sub { display: none; }
+}
+
+.topbar__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.topbar__link {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  text-decoration: none;
+  transition: color 160ms, text-shadow 160ms;
+}
+.topbar__link:hover { color: var(--cyan-300); text-shadow: var(--glow-cyan); }
+
+/* ----------------------------------------------------------
+ * Buttons — chunky cabinet pills with hard offset shadow
+ * ---------------------------------------------------------- */
+
+.btn {
+  --btn-bg: var(--space-700);
+  --btn-fg: #fff;
+  --btn-edge: rgba(45, 212, 255, 0.55);
+  --btn-glow: var(--glow-cyan);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 12px 22px;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  border: 2px solid var(--btn-edge);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.5);
+  transition: transform 100ms, box-shadow 160ms, background 160ms, color 160ms;
+}
+.btn:hover {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(0,0,0,0.5), var(--btn-glow);
+}
+.btn:active { transform: translateY(4px); box-shadow: 0 0 0 rgba(0,0,0,0.5), var(--btn-glow); }
+.btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.5);
+}
+
+/* "gilt" — primary CTA, yellow neon */
+.btn--gilt {
+  --btn-bg: var(--accent-soft);
+  --btn-fg: var(--accent);
+  --btn-edge: var(--accent);
+  --btn-glow: var(--glow-yellow);
+}
+.btn--gilt:hover { background: var(--accent); color: var(--fg-on-accent); }
+
+/* "ghost" — secondary, cyan outline */
+.btn--ghost {
+  --btn-bg: transparent;
+  --btn-fg: var(--cyan-300);
+  --btn-edge: rgba(45, 212, 255, 0.55);
+  --btn-glow: var(--glow-cyan);
+}
+.btn--ghost:hover { background: var(--cyan-400); color: var(--fg-on-accent); }
+
+/* "danger" — abort */
+.btn--danger {
+  --btn-bg: rgba(255, 58, 58, 0.1);
+  --btn-fg: var(--red-400);
+  --btn-edge: rgba(255, 58, 58, 0.55);
+  --btn-glow: var(--glow-red);
+}
+.btn--danger:hover { background: var(--red-500); color: #fff; }
+
+/* ----------------------------------------------------------
+ * Reusable arcade panel — neon-bordered surface
+ * ---------------------------------------------------------- */
+
+.panel {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(45, 212, 255, 0.04) 0%, transparent 60%),
+    var(--bg-raised);
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 4px 0 rgba(0,0,0,0.45),
+    0 14px 30px -12px rgba(0, 0, 0, 0.6);
+}
+
+.panel--accent {
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 4px 0 rgba(0,0,0,0.45),
+    var(--glow-yellow);
+}
+
+/* Scanline overlay helper (apply to a relatively-positioned element) */
+.scanlines::after {
+  content: '';
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0 2px, rgba(255,255,255,0.04) 2px 3px);
+  border-radius: inherit;
+}
+
+/* HUD strip — used at top of page panels */
+.hud {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: rgba(0,0,0,0.45);
+  align-items: center;
+}
+.hud__col { display: grid; gap: 4px; }
+.hud__col--center { text-align: center; }
+.hud__col--right { text-align: right; }
+.hud__key {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--red-400);
+  text-shadow: 0 0 6px rgba(255, 94, 94, 0.5);
+  margin: 0;
+}
+.hud__val {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: #fff;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .hud { grid-template-columns: 1fr; gap: var(--space-2); text-align: left; }
+  .hud__col--center, .hud__col--right { text-align: left; }
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute; left: -9999px; top: 0;
+}
+.skip-link:focus-visible {
+  position: fixed; left: 12px; top: 12px;
+  background: var(--accent); color: var(--fg-on-accent);
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display); font-size: 11px; letter-spacing: 0.12em;
+  z-index: 100;
+}
+
+/* Footer */
+.site-foot {
+  border-top: 1px solid rgba(45, 212, 255, 0.18);
+  margin-top: var(--space-9);
+  padding: var(--space-6) clamp(var(--space-4), 3vw, var(--space-7));
+}
+.site-foot__inner {
+  max-width: 1800px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+.site-foot__inner a { color: var(--cyan-400); }
+.site-foot__mark { color: var(--accent); display: inline-flex; align-items: center; }
+@media (max-width: 640px) {
+  .site-foot__inner { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+}
+
+/* Empty / dashed state */
+.empty-state {
+  text-align: center;
+  padding: var(--space-8) var(--space-5);
+  border: 2px dashed var(--rule-strong);
+  border-radius: var(--radius-md);
+  color: var(--fg-muted);
+  background: rgba(0,0,0,0.3);
+}

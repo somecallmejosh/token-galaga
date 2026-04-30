@@ -1,0 +1,189 @@
+---
+import Base from '~/layouts/Base.astro';
+import { levels } from '~/levels';
+const spellCount = levels.length;
+---
+
+<Base title="Pilot Log">
+  <section class="ga" aria-labelledby="title-ga">
+    <div class="ga__stars" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span>
+    </div>
+    <div class="ga__scan" aria-hidden="true"></div>
+
+    <header class="ga__hud">
+      <div class="ga__hud-col">
+        <p class="ga__hud-key ga__hud-key--red">PLAYER 1</p>
+        <p class="ga__hud-num">000<span class="js-pages-inscribed">0</span>00</p>
+      </div>
+      <div class="ga__hud-col ga__hud-col--center">
+        <p class="ga__hud-key ga__hud-key--red">HIGH SCORE</p>
+        <p class="ga__hud-num">{spellCount.toString().padStart(2, '0')}0000</p>
+      </div>
+      <div class="ga__hud-col ga__hud-col--right">
+        <p class="ga__hud-key ga__hud-key--red">SECTOR</p>
+        <p class="ga__hud-num">02-A</p>
+      </div>
+    </header>
+
+    <div class="ga__stage">
+      <!-- Pilot dossier — the player's character card -->
+      <aside class="ga__pilot" aria-label="Pilot dossier">
+        <p class="ga__pilot-tag">— PILOT DOSSIER —</p>
+
+        <div class="ga__pilot-frame">
+          <div class="ga__pilot-cell" aria-hidden="true">
+            <svg class="ga__hero" viewBox="0 0 60 60">
+              <g fill="currentColor">
+                <rect x="28" y="6"  width="4"  height="4"/>
+                <rect x="24" y="10" width="12" height="4"/>
+                <rect x="20" y="14" width="20" height="4"/>
+                <rect x="16" y="18" width="28" height="6"/>
+                <rect x="12" y="24" width="36" height="4"/>
+                <rect x="8"  y="28" width="16" height="6"/>
+                <rect x="36" y="28" width="16" height="6"/>
+                <rect x="20" y="34" width="20" height="4"/>
+                <rect x="28" y="38" width="4"  height="4"/>
+              </g>
+              <g class="ga__hero-thrust" fill="#ffe35a">
+                <rect x="22" y="42" width="4" height="6"/>
+                <rect x="34" y="42" width="4" height="6"/>
+                <rect x="24" y="48" width="2" height="4" opacity="0.7"/>
+                <rect x="34" y="48" width="2" height="4" opacity="0.7"/>
+              </g>
+            </svg>
+          </div>
+
+          <dl class="ga__pilot-stats">
+            <div>
+              <dt>CALLSIGN</dt>
+              <dd>CMDR · NOVA</dd>
+            </div>
+            <div>
+              <dt>RANK</dt>
+              <dd class="ga__rank js-rank">RECRUIT</dd>
+            </div>
+            <div>
+              <dt>INTEL</dt>
+              <dd><span class="js-pages-inscribed">0</span> / {spellCount}</dd>
+            </div>
+            <div>
+              <dt>STATUS</dt>
+              <dd class="ga__status">◉ ACTIVE</dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+
+      <!-- Title + intro -->
+      <div class="ga__intro">
+        <p class="ga__eyebrow">▶ INCOMING TRANSMISSION</p>
+
+        <h1 id="title-ga" class="ga__title">
+          <span class="ga__title-bracket" aria-hidden="true">[</span>
+          <span class="ga__title-text">PILOT&nbsp;LOG</span>
+          <span class="ga__title-bracket" aria-hidden="true">]</span>
+        </h1>
+        <p class="ga__subtitle">— Intel recovered from the field —</p>
+
+        <p class="ga__verse">
+          Every wave you clear hands you a new piece of intel. Stash it in
+          your log, study the snippet, and bring it back into the next run.
+        </p>
+
+        <div class="ga__cta">
+          <a class="ga__btn ga__btn--start" href="/">
+            <span class="ga__btn-arrow">▶</span>
+            <span>RETURN&nbsp;TO&nbsp;MAP</span>
+          </a>
+          <a class="ga__btn ga__btn--alt" href="#archive">
+            <span>OPEN&nbsp;ARCHIVE</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <ul class="ga__meta" role="list">
+      <li><span class="ga__meta-num js-pages-inscribed">0</span><span class="ga__meta-lbl">INTEL</span></li>
+      <li><span class="ga__meta-num">{spellCount}</span><span class="ga__meta-lbl">WAVES</span></li>
+      <li><span class="ga__meta-num">02</span><span class="ga__meta-lbl">SECTOR</span></li>
+      <li><span class="ga__meta-num">∞</span><span class="ga__meta-lbl">CREDITS</span></li>
+    </ul>
+  </section>
+
+  <section id="archive" class="ga-grim" aria-labelledby="archive-title">
+    <header class="ga-grim__header">
+      <p class="ga-grim__eyebrow">— INTEL ARCHIVE —</p>
+      <h2 id="archive-title" class="ga-grim__title">RECOVERED&nbsp;TRANSMISSIONS</h2>
+      <p class="ga-grim__lede">
+        Every cleared wave logs a transmission here. Tap a card to copy the
+        snippet straight back into your run.
+      </p>
+    </header>
+    <div class="js-empty ga-empty" hidden>
+      <p>// NO INTEL RECOVERED.</p>
+      <p>// RETURN TO SECTOR 1 AND ENGAGE.</p>
+      <p style="margin-top:18px;">
+        <a class="ga__btn ga__btn--start" href="/">
+          <span class="ga__btn-arrow">▶</span><span>LAUNCH</span>
+        </a>
+      </p>
+    </div>
+    <div class="ga-list js-spell-list"></div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      const KEY = 'rudiment.progress.v1';
+      let p = { spellbook: [] };
+      try { p = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+      const entries = (p && p.spellbook) || [];
+      const n = entries.length;
+
+      document.querySelectorAll('.js-pages-inscribed').forEach((el) => {
+        el.textContent = String(n);
+      });
+
+      // Rank ramps with intel collected
+      const rank =
+        n === 0 ? 'RECRUIT' :
+        n <= 2  ? 'CADET'   :
+        n <= 4  ? 'PILOT'   :
+                  'ACE';
+      document.querySelectorAll('.js-rank').forEach((el) => {
+        el.textContent = rank;
+      });
+
+      const lists = document.querySelectorAll('.js-spell-list');
+      const empties = document.querySelectorAll('.js-empty');
+
+      if (n === 0) {
+        empties.forEach((el) => { el.hidden = false; });
+        return;
+      }
+
+      lists.forEach((list) => {
+        entries.forEach((entry, i) => {
+          const card = document.createElement('article');
+          card.className = 'spell';
+          const eb = document.createElement('p');
+          eb.className = 'spell__eyebrow';
+          eb.textContent = 'Transmission ' + String(i + 1).padStart(2, '0');
+          const h = document.createElement('h2');
+          h.textContent = entry.title;
+          const sum = document.createElement('p');
+          sum.textContent = entry.summary;
+          const pre = document.createElement('pre');
+          const code = document.createElement('code');
+          code.textContent = entry.snippet;
+          pre.appendChild(code);
+          card.append(eb, h, sum, pre);
+          list.appendChild(card);
+        });
+      });
+    })();
+  </script>
+</Base>

@@ -1,0 +1,56 @@
+---
+import '~/styles/global.css';
+import '~/styles/runner.css';
+
+interface Props {
+  title: string;
+  /** Render the page in a wider, less-margined frame (e.g. quest pages). */
+  wide?: boolean;
+}
+const { title, wide = false } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Token Adventure — an arcade-style coding game where you pilot through quests and learn UI development."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    />
+    <title>{title} · Token Adventure</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="topbar">
+      <a class="topbar__brand" href="/" aria-label="Token Adventure — home">
+        <span class="topbar__brand-mark">TOKEN <span class="accent">★</span> ADVENTURE</span>
+        <span class="topbar__brand-sub">// arcade dev cabinet</span>
+      </a>
+      <nav class="topbar__nav" aria-label="Primary">
+        <a class="topbar__link" href="/">Star Chart</a>
+        <a class="topbar__link" href="/spellbook">Pilot Log</a>
+      </nav>
+    </header>
+
+    <main id="main" class={wide ? 'app-shell app-shell--wide' : 'app-shell'}>
+      <slot />
+    </main>
+
+    <footer class="site-foot">
+      <div class="site-foot__inner">
+        <span>// Companion to <a href="https://rudiment-guide.netlify.app/">Rudiment</a> — a field guide to building component libraries.</span>
+        <span class="site-foot__mark" aria-hidden="true">★</span>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,114 @@
+---
+import Base from '~/layouts/Base.astro';
+import StoryPanel from '~/components/StoryPanel.astro';
+import { LevelRunner } from '~/components/LevelRunner';
+import { levels, getLevel, nextLevelId } from '~/levels';
+
+export function getStaticPaths() {
+  return levels.map((l) => ({ params: { id: l.id } }));
+}
+
+const { id } = Astro.params;
+const level = getLevel(id!);
+if (!level) return Astro.redirect('/');
+const next = nextLevelId(level.id);
+const nextHref = next ? `/quest/${next}` : null;
+const idx = levels.findIndex((l) => l.id === level.id);
+const prev = idx > 0 ? levels[idx - 1] : null;
+const nextLevel = next ? getLevel(next) : null;
+const sectorNum = String(idx + 1).padStart(2, '0');
+const total = levels.length;
+const PAD = (n: number) => String(n).padStart(2, '0');
+---
+
+<Base title={`Sector ${sectorNum}: ${level.title}`} wide>
+  <section class="brief" aria-labelledby="quest-title">
+    <header class="brief__hud">
+      <span class="brief__hud-key">SECTOR</span>
+      <span class="brief__hud-val">{sectorNum} / {PAD(total)}</span>
+      <span class="brief__hud-key">TIER</span>
+      <span class="brief__hud-val">{level.tier.toUpperCase()}</span>
+      <span class="brief__hud-key">CONCEPT</span>
+      <span class="brief__hud-val">{level.concept}</span>
+      <a class="brief__hud-link" href="/">◂ STAR CHART</a>
+    </header>
+
+    <div class="brief__body">
+      <div class="brief__lead">
+        <h1 id="quest-title" class="brief__title">
+          <span class="brief__title-bracket" aria-hidden="true">[</span>
+          <span class="brief__title-text">{level.title}</span>
+          <span class="brief__title-bracket" aria-hidden="true">]</span>
+        </h1>
+
+        <p class="brief__verse">
+          Mission brief — the pilot confronts <strong>{level.concept}</strong>
+          and restores order to the sector before the next wave.
+        </p>
+      </div>
+
+      <ol class="sector-pips" aria-label="Sector progress">
+        {levels.map((l, i) => (
+          <li
+            class="sector-pip"
+            data-state={i === idx ? 'active' : i < idx ? 'done' : 'pending'}
+            data-level-id={l.id}
+          >
+            <a href={`/quest/${l.id}`} aria-label={`Sector ${PAD(i + 1)} — ${l.title}`}>
+              <span class="sector-pip__num">{PAD(i + 1)}</span>
+              <span class="sector-pip__bar"></span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <StoryPanel level={level} />
+
+  <LevelRunner client:only="react" level={level} nextLevelHref={nextHref} />
+
+  <nav class="sector-pager" aria-label="Sector navigation">
+    {prev ? (
+      <a class="sector-pager__step sector-pager__step--prev" href={`/quest/${prev.id}`}>
+        <span class="sector-pager__dir">◂ PREV SECTOR</span>
+        <span class="sector-pager__title">{PAD(idx)} · {prev.title}</span>
+      </a>
+    ) : (
+      <a class="sector-pager__step sector-pager__step--prev" href="/">
+        <span class="sector-pager__dir">◂ STAR CHART</span>
+        <span class="sector-pager__title">Mission select</span>
+      </a>
+    )}
+
+    <a class="sector-pager__home" href="/" aria-label="Star chart">
+      <span aria-hidden="true">★</span>
+    </a>
+
+    {nextLevel ? (
+      <a class="sector-pager__step sector-pager__step--next" href={`/quest/${nextLevel.id}`}>
+        <span class="sector-pager__dir">NEXT SECTOR ▸</span>
+        <span class="sector-pager__title">{PAD(idx + 2)} · {nextLevel.title}</span>
+      </a>
+    ) : (
+      <a class="sector-pager__step sector-pager__step--next" href="/spellbook">
+        <span class="sector-pager__dir">PILOT LOG ▸</span>
+        <span class="sector-pager__title">Recovered intel</span>
+      </a>
+    )}
+  </nav>
+
+  <script is:inline>
+    (function () {
+      const KEY = 'rudiment.progress.v1';
+      let p = { completed: {} };
+      try { p = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+      document.querySelectorAll('.sector-pip').forEach((pip) => {
+        const id = pip.dataset.levelId;
+        if (p.completed && p.completed[id] && pip.dataset.state !== 'active') {
+          pip.dataset.state = 'done';
+        }
+      });
+    })();
+  </script>
+</Base>

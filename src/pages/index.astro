@@ -1,0 +1,156 @@
+---
+import Base from '~/layouts/Base.astro';
+import WorldMap from '~/components/WorldMap.astro';
+import { levels } from '~/levels';
+const totalXp = levels.reduce((sum, l) => sum + (l.rewards?.xp ?? 0), 0);
+---
+
+<Base title="Star Chart" wide>
+  <section class="cabinet" aria-labelledby="title-cabinet">
+    <header class="hud cabinet__hud">
+      <div class="hud__col">
+        <p class="hud__key">PLAYER 1</p>
+        <p class="hud__val">000<span class="js-pages-inscribed">0</span>00</p>
+      </div>
+      <div class="hud__col hud__col--center">
+        <p class="hud__key">HIGH SCORE</p>
+        <p class="hud__val">{totalXp.toString().padStart(2, '0')}0000</p>
+      </div>
+      <div class="hud__col hud__col--right">
+        <p class="hud__key">SECTOR</p>
+        <p class="hud__val">01-A</p>
+      </div>
+    </header>
+
+    <div class="cabinet__stage">
+      <aside class="dossier" aria-label="Pilot dossier">
+        <p class="dossier__tag">— PILOT DOSSIER —</p>
+
+        <div class="dossier__frame">
+          <div class="dossier__cell" aria-hidden="true">
+            <svg class="hero-ship" viewBox="0 0 60 60">
+              <g fill="currentColor">
+                <rect x="28" y="6"  width="4"  height="4"/>
+                <rect x="24" y="10" width="12" height="4"/>
+                <rect x="20" y="14" width="20" height="4"/>
+                <rect x="16" y="18" width="28" height="6"/>
+                <rect x="12" y="24" width="36" height="4"/>
+                <rect x="8"  y="28" width="16" height="6"/>
+                <rect x="36" y="28" width="16" height="6"/>
+                <rect x="20" y="34" width="20" height="4"/>
+                <rect x="28" y="38" width="4"  height="4"/>
+              </g>
+              <g class="hero-ship__thrust">
+                <rect x="22" y="42" width="4" height="6"/>
+                <rect x="34" y="42" width="4" height="6"/>
+                <rect x="24" y="48" width="2" height="4" opacity="0.7"/>
+                <rect x="34" y="48" width="2" height="4" opacity="0.7"/>
+              </g>
+            </svg>
+          </div>
+
+          <dl class="dossier__stats">
+            <div>
+              <dt>CALLSIGN</dt>
+              <dd>CMDR · NOVA</dd>
+            </div>
+            <div>
+              <dt>RANK</dt>
+              <dd class="dossier__rank js-rank">RECRUIT</dd>
+            </div>
+            <div>
+              <dt>SECTORS</dt>
+              <dd><span class="js-pages-inscribed">0</span> / {levels.length}</dd>
+            </div>
+            <div>
+              <dt>STATUS</dt>
+              <dd class="dossier__status">◉ ACTIVE</dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+
+      <div class="cabinet__intro">
+        <p class="cabinet__eyebrow">▶ INSERT COIN · WAVE 01 INCOMING</p>
+
+        <h1 id="title-cabinet" class="marquee-title">
+          <span class="marquee-title__bracket" aria-hidden="true">[</span>
+          <span class="marquee-title__text">TOKEN&nbsp;ADVENTURE</span>
+          <span class="marquee-title__bracket" aria-hidden="true">]</span>
+        </h1>
+        <p class="cabinet__subtitle">— a coding arcade in deep space —</p>
+
+        <p class="cabinet__lede">
+          You are the pilot. Each sector teaches one piece of the W3C Design
+          Tokens Format spec — from naming a single decision, through groups,
+          aliases, and composite types, to wiring a tokens.json into a real UI
+          and auditing a broken library. Clear the wave, log the intel, level
+          up your rank.
+        </p>
+
+        <div class="cabinet__cta">
+          <a class="btn btn--gilt" href={`/quest/${levels[0].id}`}>
+            <span class="btn-arrow">▶</span>
+            <span>PRESS&nbsp;START</span>
+          </a>
+          <a class="btn btn--ghost" href="#starchart">
+            <span>STAR&nbsp;CHART</span>
+          </a>
+        </div>
+
+        <ul class="cabinet__meta" role="list">
+          <li>
+            <span class="cabinet__meta-num">{levels.length}</span>
+            <span>SECTORS</span>
+          </li>
+          <li>
+            <span class="cabinet__meta-num">01</span>
+            <span>WORLD</span>
+          </li>
+          <li>
+            <span class="cabinet__meta-num">∞</span>
+            <span>CREDITS</span>
+          </li>
+          <li>
+            <span class="cabinet__meta-num js-pages-inscribed">0</span>
+            <span>CLEARED</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="starchart" class="starchart-section" aria-labelledby="starchart-title">
+    <header class="starchart-section__header">
+      <p class="starchart-section__eyebrow">— WORLD 1 · MISSION SELECT —</p>
+      <h2 id="starchart-title" class="starchart-section__title">THE&nbsp;TOKEN&nbsp;BELT</h2>
+      <p class="starchart-section__lede">
+        Eight sectors charting the W3C Design Tokens Format — naming
+        decisions, groups, aliases, types, composites, and the build pipeline
+        that ships them to a UI.
+      </p>
+    </header>
+
+    <WorldMap />
+  </section>
+
+  <script is:inline>
+    (function () {
+      const KEY = 'rudiment.progress.v1';
+      let p = { completed: {} };
+      try { p = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+      const n = Object.keys(p.completed || {}).length;
+      document.querySelectorAll('.js-pages-inscribed').forEach((el) => {
+        el.textContent = String(n);
+      });
+      const rank =
+        n === 0 ? 'RECRUIT' :
+        n <= 3  ? 'CADET'   :
+        n <= 6  ? 'PILOT'   :
+                  'ACE';
+      document.querySelectorAll('.js-rank').forEach((el) => {
+        el.textContent = rank;
+      });
+    })();
+  </script>
+</Base>

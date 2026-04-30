@@ -1,0 +1,206 @@
+---
+import { levels } from '~/levels';
+
+// Stage waypoints in viewBox coords (1600 x 720), spread across the chart.
+const waypoints = [
+  { x: 140,  y: 560, side: 'right' as const },
+  { x: 320,  y: 240, side: 'right' as const },
+  { x: 540,  y: 500, side: 'right' as const },
+  { x: 760,  y: 200, side: 'right' as const },
+  { x: 980,  y: 520, side: 'left'  as const },
+  { x: 1200, y: 220, side: 'left'  as const },
+  { x: 1380, y: 480, side: 'left'  as const },
+  { x: 1500, y: 180, side: 'left'  as const },
+];
+
+// Smooth route threading each waypoint
+const pathD = (() => {
+  let d = `M ${waypoints[0].x} ${waypoints[0].y}`;
+  for (let i = 1; i < waypoints.length; i++) {
+    const a = waypoints[i - 1];
+    const b = waypoints[i];
+    const cx1 = a.x + (b.x - a.x) * 0.5;
+    const cy1 = a.y;
+    const cx2 = a.x + (b.x - a.x) * 0.5;
+    const cy2 = b.y;
+    d += ` C ${cx1} ${cy1}, ${cx2} ${cy2}, ${b.x} ${b.y}`;
+  }
+  return d;
+})();
+
+const PAD = (n: number) => String(n).padStart(2, '0');
+---
+
+<div class="starchart" role="region" aria-label="Star chart of missions">
+  <svg
+    class="starchart__canvas"
+    viewBox="0 0 1600 720"
+    preserveAspectRatio="xMidYMid slice"
+    aria-hidden="true"
+  >
+    <defs>
+      <radialGradient id="sc-vignette" cx="50%" cy="50%" r="70%">
+        <stop offset="55%" stop-color="transparent" />
+        <stop offset="100%" stop-color="rgba(0,0,0,0.55)" />
+      </radialGradient>
+      <radialGradient id="sc-planet" cx="35%" cy="35%">
+        <stop offset="0%" stop-color="#5fb5ff" stop-opacity="0.85"/>
+        <stop offset="60%" stop-color="#1f5fa8" stop-opacity="0.7"/>
+        <stop offset="100%" stop-color="#0a1a3a" stop-opacity="0.7"/>
+      </radialGradient>
+      <radialGradient id="sc-planet-2" cx="40%" cy="35%">
+        <stop offset="0%" stop-color="#ff9d3d" stop-opacity="0.65"/>
+        <stop offset="60%" stop-color="#a14910" stop-opacity="0.5"/>
+        <stop offset="100%" stop-color="#321305" stop-opacity="0.5"/>
+      </radialGradient>
+    </defs>
+
+    <!-- Vignette to focus the eye -->
+    <rect width="1600" height="720" fill="url(#sc-vignette)" />
+
+    <!-- Distant nebula clouds -->
+    <g opacity="0.55">
+      <ellipse cx="320"  cy="160" rx="240" ry="80"  fill="#2dd4ff" opacity="0.06"/>
+      <ellipse cx="1200" cy="600" rx="320" ry="120" fill="#ff5fbf" opacity="0.05"/>
+      <ellipse cx="900"  cy="120" rx="200" ry="60"  fill="#ffe35a" opacity="0.05"/>
+    </g>
+
+    <!-- Background stars (static, hand-placed for cadence) -->
+    <g fill="#ffffff">
+      <circle cx="80"   cy="80"  r="1"   opacity="0.7"/>
+      <circle cx="240"  cy="40"  r="1.4" opacity="0.9"/>
+      <circle cx="420"  cy="100" r="1"   opacity="0.5"/>
+      <circle cx="640"  cy="60"  r="1.2"/>
+      <circle cx="860"  cy="40"  r="1"   opacity="0.7"/>
+      <circle cx="1080" cy="100" r="1.4"/>
+      <circle cx="1280" cy="60"  r="1"   opacity="0.6"/>
+      <circle cx="1500" cy="120" r="1.2" opacity="0.8"/>
+      <circle cx="120"  cy="320" r="1"   opacity="0.5"/>
+      <circle cx="380"  cy="380" r="1.4" opacity="0.85"/>
+      <circle cx="700"  cy="320" r="1"/>
+      <circle cx="940"  cy="380" r="1.2" opacity="0.6"/>
+      <circle cx="1240" cy="320" r="1"   opacity="0.7"/>
+      <circle cx="1480" cy="380" r="1.4" opacity="0.8"/>
+      <circle cx="80"   cy="600" r="1"   opacity="0.5"/>
+      <circle cx="320"  cy="640" r="1.2"/>
+      <circle cx="600"  cy="600" r="1"   opacity="0.6"/>
+      <circle cx="980"  cy="640" r="1.4" opacity="0.85"/>
+      <circle cx="1300" cy="660" r="1"/>
+    </g>
+    <g>
+      <circle cx="540"  cy="160" r="1.4" fill="#2dd4ff"/>
+      <circle cx="1100" cy="440" r="1.4" fill="#ffe35a"/>
+      <circle cx="220"  cy="500" r="1.4" fill="#ff5fbf"/>
+      <circle cx="1380" cy="200" r="1.2" fill="#34e389"/>
+    </g>
+
+    <!-- Decorative planets in the negative space -->
+    <g>
+      <circle cx="1500" cy="120" r="44" fill="url(#sc-planet)" opacity="0.85"/>
+      <ellipse cx="1500" cy="120" rx="64" ry="10" fill="none" stroke="#2dd4ff" stroke-width="0.8" opacity="0.5" transform="rotate(-18 1500 120)"/>
+      <circle cx="120" cy="120" r="22" fill="url(#sc-planet-2)" opacity="0.7"/>
+    </g>
+
+    <!-- Route between stages — under-glow + dashed neon line -->
+    <path d={pathD} stroke="rgba(45,212,255,0.18)" stroke-width="14" fill="none"/>
+    <path
+      class="starchart__route"
+      d={pathD}
+      stroke="rgba(45,212,255,0.85)"
+      stroke-width="1.6"
+      fill="none"
+      stroke-linecap="round"
+      stroke-dasharray="4 8"
+      style="filter: drop-shadow(0 0 6px rgba(45,212,255,0.5))"
+    />
+
+    <!-- Origin marker — "X" start beacon -->
+    <g transform={`translate(${waypoints[0].x - 60} ${waypoints[0].y + 60})`}>
+      <text font-family="var(--font-display)" font-size="11" fill="rgba(255,227,90,0.9)" letter-spacing="3" text-anchor="middle">START</text>
+      <path d="M -10 -28 l 20 0 M 0 -38 l 0 20" stroke="rgba(255,227,90,0.9)" stroke-width="1.5"/>
+    </g>
+
+    <!-- Compass / cardinal indicator -->
+    <g transform="translate(1500 600)" opacity="0.6">
+      <circle r="32" fill="none" stroke="rgba(45,212,255,0.5)" stroke-width="0.8"/>
+      <line x1="0" y1="-26" x2="0" y2="26" stroke="rgba(45,212,255,0.6)" stroke-width="0.8"/>
+      <line x1="-26" y1="0" x2="26" y2="0" stroke="rgba(45,212,255,0.6)" stroke-width="0.8"/>
+      <text y="-38" font-family="var(--font-display)" font-size="10" fill="rgba(255,227,90,0.85)" text-anchor="middle">N</text>
+    </g>
+
+    <!-- Scale bar -->
+    <g transform="translate(80 670)" opacity="0.55">
+      <line x1="0" y1="0" x2="120" y2="0" stroke="#2dd4ff" stroke-width="1"/>
+      <line x1="0" y1="-5" x2="0" y2="5" stroke="#2dd4ff" stroke-width="1"/>
+      <line x1="60" y1="-3" x2="60" y2="3" stroke="#2dd4ff" stroke-width="0.8"/>
+      <line x1="120" y1="-5" x2="120" y2="5" stroke="#2dd4ff" stroke-width="1"/>
+      <text x="0" y="20" font-family="var(--font-mono)" font-size="11" letter-spacing="2" fill="#6b8ab0">0 — V LIGHT-YEARS</text>
+    </g>
+  </svg>
+
+  <ol class="starchart__nodes" role="list">
+    {levels.map((l, i) => {
+      const p = waypoints[i] ?? waypoints[waypoints.length - 1];
+      const xPct = (p.x / 1600) * 100;
+      const yPct = (p.y / 720) * 100;
+      return (
+        <li
+          class="starchart__pin"
+          style={`--x:${xPct}%;--y:${yPct}%;`}
+          data-side={p.side}
+        >
+          <a
+            href={`/quest/${l.id}`}
+            class="stage"
+            data-level-id={l.id}
+            data-level-index={i}
+            data-status="available"
+            data-locked="false"
+          >
+            <span class="stage__node" aria-hidden="true">{PAD(i + 1)}</span>
+            <span class="stage__label">
+              <span class="stage__eyebrow">SECTOR {PAD(i + 1)} · {l.tier.toUpperCase()}</span>
+              <span class="stage__title">{l.title}</span>
+              <span class="stage__concept">{l.concept}</span>
+              <span class="stage__status" data-status>READY · ENGAGE</span>
+            </span>
+            <svg class="stage__tether" viewBox="0 0 60 24" aria-hidden="true" preserveAspectRatio="none">
+              <path d="M 4 12 q 14 -10 28 0 t 24 0" fill="none" stroke="currentColor" stroke-width="0.8" stroke-dasharray="2 3" />
+            </svg>
+          </a>
+        </li>
+      );
+    })}
+  </ol>
+</div>
+
+<script is:inline>
+  (function () {
+    const KEY = 'rudiment.progress.v1';
+    let p = { completed: {} };
+    try { p = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+    const tiles = document.querySelectorAll('.stage');
+    let firstAvailableSet = false;
+    tiles.forEach((tile) => {
+      const id = tile.dataset.levelId;
+      const status = tile.querySelector('[data-status]');
+      const done = p.completed && p.completed[id];
+      if (done) {
+        tile.dataset.status = 'completed';
+        tile.dataset.locked = 'false';
+        if (status) status.innerHTML = 'CLEARED <svg class="stage__status-mark" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7"/></svg>';
+      } else if (!firstAvailableSet) {
+        firstAvailableSet = true;
+        tile.dataset.status = 'available';
+        tile.dataset.locked = 'false';
+        if (status) status.textContent = 'READY · ENGAGE';
+      } else {
+        tile.dataset.status = 'locked';
+        tile.dataset.locked = 'true';
+        tile.setAttribute('tabindex', '-1');
+        tile.setAttribute('aria-disabled', 'true');
+        if (status) status.textContent = 'LOCKED';
+      }
+    });
+  })();
+</script>

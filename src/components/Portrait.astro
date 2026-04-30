@@ -1,0 +1,27 @@
+---
+import { PORTRAITS, PORTRAIT_PALETTE, type PortraitName } from '~/lib/icons';
+
+interface Props {
+  name: PortraitName;
+  size?: number;
+  class?: string;
+}
+const { name, size = 64, class: className } = Astro.props;
+const grid = PORTRAITS[name];
+---
+
+<svg
+  class={className}
+  width={size}
+  height={size}
+  viewBox="0 0 12 12"
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+>
+  {grid.map((row, r) =>
+    row.split('').map((ch, c) => {
+      const fill = PORTRAIT_PALETTE[ch];
+      return fill ? <rect x={c} y={r} width="1" height="1" fill={fill} /> : null;
+    })
+  )}
+</svg>
