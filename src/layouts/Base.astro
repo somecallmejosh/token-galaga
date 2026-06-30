@@ -18,7 +18,7 @@ const { title, wide = false } = Astro.props;
     <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="Token Adventure — an arcade-style coding game where you pilot through quests and learn UI development."
+      content="Token Adventure: an arcade-style coding game where you pilot through quests and learn UI development."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,12 +27,17 @@ const { title, wide = false } = Astro.props;
       href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
     />
     <title>{title} · Token Adventure</title>
+    <script is:inline>
+      /* Set the JS flag before first paint so reveal-tagged elements
+         start hidden without a flash of content. */
+      document.documentElement.classList.add('js');
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="topbar">
-      <a class="topbar__brand" href="/" aria-label="Token Adventure — home">
+      <a class="topbar__brand" href="/" aria-label="Token Adventure home">
         <span class="topbar__brand-mark">TOKEN <span class="accent">★</span> ADVENTURE</span>
         <span class="topbar__brand-sub">// arcade dev cabinet</span>
       </a>
@@ -48,9 +53,73 @@ const { title, wide = false } = Astro.props;
 
     <footer class="site-foot">
       <div class="site-foot__inner">
-        <span>// Companion to <a href="https://rudiment-guide.netlify.app/">Rudiment</a> — a field guide to building component libraries.</span>
+        <span>// Companion to <a href="https://rudiment-guide.netlify.app/">Rudiment</a>, a field guide to building component libraries.</span>
         <span class="site-foot__mark" aria-hidden="true">★</span>
       </div>
     </footer>
+
+    <script is:inline>
+      /* Entrance reveals - IntersectionObserver, reduced-motion safe.
+         Tag major sections, then fade + rise them in as they enter view.
+         React-island content (.runner) is observed after hydration via a
+         short re-scan so freshly-mounted nodes still animate. */
+      (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          || /(?:\?|&)nomotion\b/.test(window.location.search);
+        var SELECTORS = [
+          '.cabinet', '.brief', '.story',
+          '.runner__workshop', '.trial-section', '.sector-pager',
+          '.victory', '.ga', '.ga-grim',
+        ];
+
+        function collect() {
+          var out = [];
+          SELECTORS.forEach(function (s) {
+            document.querySelectorAll(s).forEach(function (n) { out.push(n); });
+          });
+          return out;
+        }
+
+        if (reduce || !('IntersectionObserver' in window)) {
+          var showAll = function () {
+            collect().forEach(function (n) { n.classList.add('is-in'); });
+          };
+          showAll();
+          /* Re-scan so React-island sections that mount later are shown too. */
+          var n0 = 0;
+          var iv0 = setInterval(function () {
+            showAll();
+            if (++n0 > 8) clearInterval(iv0);
+          }, 250);
+          return;
+        }
+
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) {
+              e.target.classList.add('is-in');
+              io.unobserve(e.target);
+            }
+          });
+        }, { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
+
+        function tag() {
+          collect().forEach(function (n) {
+            if (n.dataset.reveal === undefined) {
+              n.setAttribute('data-reveal', '');
+              io.observe(n);
+            }
+          });
+        }
+
+        tag();
+        /* Catch React-island sections that mount after first paint. */
+        var tries = 0;
+        var timer = setInterval(function () {
+          tag();
+          if (++tries > 8) clearInterval(timer);
+        }, 250);
+      })();
+    </script>
   </body>
 </html>

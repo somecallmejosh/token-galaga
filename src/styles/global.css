@@ -23,9 +23,12 @@ body {
   text-rendering: optimizeLegibility;
   background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(at 18% 8%,  rgba(45, 212, 255, 0.06), transparent 55%),
-    radial-gradient(at 86% 92%, rgba(255, 95, 191, 0.05), transparent 55%),
-    radial-gradient(at 50% 50%, rgba(255, 227, 90, 0.025), transparent 70%);
+    radial-gradient(at 18% 8%,  rgba(45, 212, 255, 0.07), transparent 55%),
+    radial-gradient(at 86% 92%, rgba(255, 95, 191, 0.06), transparent 55%),
+    radial-gradient(at 50% 50%, rgba(255, 227, 90, 0.03), transparent 70%),
+    /* corner vignette for depth - pushes the field back behind the panels */
+    radial-gradient(130% 90% at 50% 36%, transparent 58%, rgba(0, 0, 0, 0.55) 100%);
+  background-attachment: fixed;
   position: relative;
   isolation: isolate;
 }
@@ -136,7 +139,7 @@ textarea:focus-visible,
 }
 
 /* ----------------------------------------------------------
- * Page chrome — full-width shell with comfortable padding
+ * Page chrome - full-width shell with comfortable padding
  * ---------------------------------------------------------- */
 
 .app-shell {
@@ -155,7 +158,7 @@ textarea:focus-visible,
 }
 
 /* ----------------------------------------------------------
- * Topbar — cabinet header strip
+ * Topbar - cabinet header strip
  * ---------------------------------------------------------- */
 
 .topbar {
@@ -219,7 +222,7 @@ textarea:focus-visible,
 .topbar__link:hover { color: var(--cyan-300); text-shadow: var(--glow-cyan); }
 
 /* ----------------------------------------------------------
- * Buttons — chunky cabinet pills with hard offset shadow
+ * Buttons - chunky cabinet pills with hard offset shadow
  * ---------------------------------------------------------- */
 
 .btn {
@@ -258,7 +261,7 @@ textarea:focus-visible,
   box-shadow: 0 4px 0 rgba(0,0,0,0.5);
 }
 
-/* "gilt" — primary CTA, yellow neon */
+/* "gilt" - primary CTA, yellow neon */
 .btn--gilt {
   --btn-bg: var(--accent-soft);
   --btn-fg: var(--accent);
@@ -267,7 +270,7 @@ textarea:focus-visible,
 }
 .btn--gilt:hover { background: var(--accent); color: var(--fg-on-accent); }
 
-/* "ghost" — secondary, cyan outline */
+/* "ghost" - secondary, cyan outline */
 .btn--ghost {
   --btn-bg: transparent;
   --btn-fg: var(--cyan-300);
@@ -276,7 +279,7 @@ textarea:focus-visible,
 }
 .btn--ghost:hover { background: var(--cyan-400); color: var(--fg-on-accent); }
 
-/* "danger" — abort */
+/* "danger" - abort */
 .btn--danger {
   --btn-bg: rgba(255, 58, 58, 0.1);
   --btn-fg: var(--red-400);
@@ -286,7 +289,7 @@ textarea:focus-visible,
 .btn--danger:hover { background: var(--red-500); color: #fff; }
 
 /* ----------------------------------------------------------
- * Reusable arcade panel — neon-bordered surface
+ * Reusable arcade panel - neon-bordered surface
  * ---------------------------------------------------------- */
 
 .panel {
@@ -319,7 +322,7 @@ textarea:focus-visible,
   border-radius: inherit;
 }
 
-/* HUD strip — used at top of page panels */
+/* HUD strip - used at top of page panels */
 .hud {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
@@ -408,3 +411,46 @@ textarea:focus-visible,
   color: var(--fg-muted);
   background: rgba(0,0,0,0.3);
 }
+
+/* ----------------------------------------------------------
+ * Motion - entrance reveals (scroll + load)
+ *
+ * `.js` is set on <html> by a render-blocking head script, so
+ * tagged elements start hidden on first paint (no flash). No JS or
+ * reduced-motion preference => content is simply always visible.
+ * ---------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Hidden state keys off `.js` + the section class - both present at
+     first paint - so there is no flash before the observer runs. */
+  .js .cabinet,
+  .js .brief,
+  .js .story,
+  .js .runner__workshop,
+  .js .trial-section,
+  .js .sector-pager,
+  .js .victory,
+  .js .ga,
+  .js .ga-grim {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    transition:
+      opacity 640ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 640ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .js .cabinet.is-in,
+  .js .brief.is-in,
+  .js .story.is-in,
+  .js .runner__workshop.is-in,
+  .js .trial-section.is-in,
+  .js .sector-pager.is-in,
+  .js .victory.is-in,
+  .js .ga.is-in,
+  .js .ga-grim.is-in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Count-up odometers (arcade score readouts) animate via JS toward a
+ * target; this only sets the tabular feel so digits don't jitter. */
+.js .odometer { font-variant-numeric: tabular-nums; }

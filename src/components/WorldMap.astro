@@ -1,32 +1,70 @@
 ---
 import { levels } from '~/levels';
 
-// Stage waypoints in viewBox coords (1600 x 720), spread across the chart.
-const waypoints = [
-  { x: 140,  y: 560, side: 'right' as const },
-  { x: 320,  y: 240, side: 'right' as const },
-  { x: 540,  y: 500, side: 'right' as const },
-  { x: 760,  y: 200, side: 'right' as const },
-  { x: 980,  y: 520, side: 'left'  as const },
-  { x: 1200, y: 220, side: 'left'  as const },
-  { x: 1380, y: 480, side: 'left'  as const },
-  { x: 1500, y: 180, side: 'left'  as const },
-];
+// ----------------------------------------------------------------------------
+// Procedural waypoints. The old chart hardcoded 8 points, so every level past
+// the eighth collapsed onto the last node. This derives a flowing serpentine
+// route from levels.length, so the belt always charts every sector.
+// ----------------------------------------------------------------------------
+const VB_W = 1600;
+const VB_H = 720;
+const X0 = 92;
+const X1 = 1512;
+const Y_MID = 360;
+const Y_AMP = 188;
 
-// Smooth route threading each waypoint
-const pathD = (() => {
-  let d = `M ${waypoints[0].x} ${waypoints[0].y}`;
-  for (let i = 1; i < waypoints.length; i++) {
-    const a = waypoints[i - 1];
-    const b = waypoints[i];
-    const cx1 = a.x + (b.x - a.x) * 0.5;
-    const cy1 = a.y;
-    const cx2 = a.x + (b.x - a.x) * 0.5;
-    const cy2 = b.y;
-    d += ` C ${cx1} ${cy1}, ${cx2} ${cy2}, ${b.x} ${b.y}`;
+type Pt = { x: number; y: number; side: 'left' | 'right'; vpos: 'up' | 'down' };
+
+const points: Pt[] = levels.map((_, i) => {
+  const t = levels.length <= 1 ? 0 : i / (levels.length - 1);
+  const x = X0 + (X1 - X0) * t;
+  // 3-hump wave, phase-shifted so the endpoints land in mid-field (clear of the
+  // corner planets and the compass).
+  const y = Y_MID - Y_AMP * Math.sin(t * Math.PI * 3 + 0.6);
+  return {
+    x,
+    y,
+    side: x < VB_W / 2 ? 'right' : 'left',
+    vpos: y < Y_MID ? 'down' : 'up',
+  };
+});
+
+// Smooth cubic route threading a list of points.
+function smooth(pts: Pt[]): string {
+  if (!pts.length) return '';
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const cx = a.x + (b.x - a.x) * 0.5;
+    d += ` C ${cx.toFixed(1)} ${a.y.toFixed(1)}, ${cx.toFixed(1)} ${b.y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
   }
   return d;
-})();
+}
+
+const fullPath = smooth(points);
+
+// Split the route into one connected, colour-coded arc per difficulty tier.
+const TIER_COLOR: Record<string, string> = {
+  beginner: '#2dd4ff',
+  intermediate: '#ffe35a',
+  expert: '#ff5fbf',
+};
+const TIER_RANK: Record<string, number> = { beginner: 1, intermediate: 2, expert: 3 };
+const TIER_NUMERAL: Record<number, string> = { 1: 'I', 2: 'II', 3: 'III' };
+
+type Seg = { tier: string; d: string };
+const segments: Seg[] = [];
+let segStart = 0;
+for (let i = 1; i <= levels.length; i++) {
+  if (i === levels.length || levels[i].tier !== levels[segStart].tier) {
+    // Reach back one node so adjacent arcs visually connect.
+    const from = segStart > 0 ? segStart - 1 : segStart;
+    const slice = points.slice(from, i);
+    segments.push({ tier: levels[segStart].tier, d: smooth(slice) });
+    segStart = i;
+  }
+}
 
 const PAD = (n: number) => String(n).padStart(2, '0');
 ---
@@ -58,32 +96,32 @@ const PAD = (n: number) => String(n).padStart(2, '0');
     <!-- Vignette to focus the eye -->
     <rect width="1600" height="720" fill="url(#sc-vignette)" />
 
-    <!-- Distant nebula clouds -->
-    <g opacity="0.55">
+    <!-- Distant nebula clouds (parallax: deepest layer) -->
+    <g opacity="0.55" data-depth="26">
       <ellipse cx="320"  cy="160" rx="240" ry="80"  fill="#2dd4ff" opacity="0.06"/>
       <ellipse cx="1200" cy="600" rx="320" ry="120" fill="#ff5fbf" opacity="0.05"/>
       <ellipse cx="900"  cy="120" rx="200" ry="60"  fill="#ffe35a" opacity="0.05"/>
     </g>
 
-    <!-- Background stars (static, hand-placed for cadence) -->
+    <!-- Background stars; a subset twinkles -->
     <g fill="#ffffff">
       <circle cx="80"   cy="80"  r="1"   opacity="0.7"/>
-      <circle cx="240"  cy="40"  r="1.4" opacity="0.9"/>
+      <circle class="sc-twinkle" style="--tw:0s"   cx="240"  cy="40"  r="1.4" opacity="0.9"/>
       <circle cx="420"  cy="100" r="1"   opacity="0.5"/>
       <circle cx="640"  cy="60"  r="1.2"/>
-      <circle cx="860"  cy="40"  r="1"   opacity="0.7"/>
+      <circle class="sc-twinkle" style="--tw:1.1s" cx="860"  cy="40"  r="1"   opacity="0.7"/>
       <circle cx="1080" cy="100" r="1.4"/>
       <circle cx="1280" cy="60"  r="1"   opacity="0.6"/>
-      <circle cx="1500" cy="120" r="1.2" opacity="0.8"/>
+      <circle class="sc-twinkle" style="--tw:2.3s" cx="1500" cy="120" r="1.2" opacity="0.8"/>
       <circle cx="120"  cy="320" r="1"   opacity="0.5"/>
-      <circle cx="380"  cy="380" r="1.4" opacity="0.85"/>
+      <circle class="sc-twinkle" style="--tw:0.7s" cx="380"  cy="380" r="1.4" opacity="0.85"/>
       <circle cx="700"  cy="320" r="1"/>
       <circle cx="940"  cy="380" r="1.2" opacity="0.6"/>
-      <circle cx="1240" cy="320" r="1"   opacity="0.7"/>
+      <circle class="sc-twinkle" style="--tw:1.8s" cx="1240" cy="320" r="1"   opacity="0.7"/>
       <circle cx="1480" cy="380" r="1.4" opacity="0.8"/>
       <circle cx="80"   cy="600" r="1"   opacity="0.5"/>
       <circle cx="320"  cy="640" r="1.2"/>
-      <circle cx="600"  cy="600" r="1"   opacity="0.6"/>
+      <circle class="sc-twinkle" style="--tw:2.9s" cx="600"  cy="600" r="1"   opacity="0.6"/>
       <circle cx="980"  cy="640" r="1.4" opacity="0.85"/>
       <circle cx="1300" cy="660" r="1"/>
     </g>
@@ -94,74 +132,109 @@ const PAD = (n: number) => String(n).padStart(2, '0');
       <circle cx="1380" cy="200" r="1.2" fill="#34e389"/>
     </g>
 
-    <!-- Decorative planets in the negative space -->
-    <g>
-      <circle cx="1500" cy="120" r="44" fill="url(#sc-planet)" opacity="0.85"/>
-      <ellipse cx="1500" cy="120" rx="64" ry="10" fill="none" stroke="#2dd4ff" stroke-width="0.8" opacity="0.5" transform="rotate(-18 1500 120)"/>
-      <circle cx="120" cy="120" r="22" fill="url(#sc-planet-2)" opacity="0.7"/>
+    <!-- Decorative planets in the negative space (parallax: mid layer) -->
+    <g data-depth="13">
+      <circle cx="1500" cy="96" r="40" fill="url(#sc-planet)" opacity="0.85"/>
+      <ellipse cx="1500" cy="96" rx="58" ry="9" fill="none" stroke="#2dd4ff" stroke-width="0.8" opacity="0.5" transform="rotate(-18 1500 96)"/>
+      <circle cx="96" cy="104" r="20" fill="url(#sc-planet-2)" opacity="0.7"/>
     </g>
 
-    <!-- Route between stages — under-glow + dashed neon line -->
-    <path d={pathD} stroke="rgba(45,212,255,0.18)" stroke-width="14" fill="none"/>
+    <!-- Full-route under-glow -->
+    <path d={fullPath} stroke="rgba(45,212,255,0.16)" stroke-width="14" fill="none" stroke-linecap="round"/>
+
+    <!-- Tier-coloured arcs, each drawn in on load -->
+    {segments.map((s, si) => (
+      <path
+        class="starchart__arc"
+        d={s.d}
+        pathLength="1"
+        stroke={TIER_COLOR[s.tier]}
+        stroke-width="2"
+        fill="none"
+        stroke-linecap="round"
+        style={`--arc-delay:${0.2 + si * 0.5}s; filter: drop-shadow(0 0 6px ${TIER_COLOR[s.tier]});`}
+      />
+    ))}
+
+    <!-- Travelling dashed overlay for life -->
     <path
       class="starchart__route"
-      d={pathD}
-      stroke="rgba(45,212,255,0.85)"
-      stroke-width="1.6"
+      d={fullPath}
+      stroke="rgba(255,255,255,0.5)"
+      stroke-width="1.1"
       fill="none"
       stroke-linecap="round"
-      stroke-dasharray="4 8"
-      style="filter: drop-shadow(0 0 6px rgba(45,212,255,0.5))"
+      stroke-dasharray="3 10"
     />
 
-    <!-- Origin marker — "X" start beacon -->
-    <g transform={`translate(${waypoints[0].x - 60} ${waypoints[0].y + 60})`}>
+    <!-- Scout ship flying the route (offset-path drives it via CSS) -->
+    <path
+      class="starchart__ship"
+      d="M 10 0 L -8 -6 L -3 0 L -8 6 Z"
+      style={`offset-path: path('${fullPath}');`}
+      aria-hidden="true"
+    />
+
+    <!-- Origin marker -->
+    <g transform={`translate(${(points[0]?.x ?? 92) - 58} ${(points[0]?.y ?? 360) + 56})`}>
       <text font-family="var(--font-display)" font-size="11" fill="rgba(255,227,90,0.9)" letter-spacing="3" text-anchor="middle">START</text>
       <path d="M -10 -28 l 20 0 M 0 -38 l 0 20" stroke="rgba(255,227,90,0.9)" stroke-width="1.5"/>
     </g>
 
-    <!-- Compass / cardinal indicator -->
-    <g transform="translate(1500 600)" opacity="0.6">
-      <circle r="32" fill="none" stroke="rgba(45,212,255,0.5)" stroke-width="0.8"/>
-      <line x1="0" y1="-26" x2="0" y2="26" stroke="rgba(45,212,255,0.6)" stroke-width="0.8"/>
-      <line x1="-26" y1="0" x2="26" y2="0" stroke="rgba(45,212,255,0.6)" stroke-width="0.8"/>
-      <text y="-38" font-family="var(--font-display)" font-size="10" fill="rgba(255,227,90,0.85)" text-anchor="middle">N</text>
+    <!-- Compass -->
+    <g transform="translate(1500 612)" opacity="0.55">
+      <circle r="30" fill="none" stroke="rgba(45,212,255,0.5)" stroke-width="0.8"/>
+      <line x1="0" y1="-24" x2="0" y2="24" stroke="rgba(45,212,255,0.6)" stroke-width="0.8"/>
+      <line x1="-24" y1="0" x2="24" y2="0" stroke="rgba(45,212,255,0.6)" stroke-width="0.8"/>
+      <text y="-36" font-family="var(--font-display)" font-size="10" fill="rgba(255,227,90,0.85)" text-anchor="middle">N</text>
     </g>
 
     <!-- Scale bar -->
-    <g transform="translate(80 670)" opacity="0.55">
+    <g transform="translate(80 678)" opacity="0.5">
       <line x1="0" y1="0" x2="120" y2="0" stroke="#2dd4ff" stroke-width="1"/>
       <line x1="0" y1="-5" x2="0" y2="5" stroke="#2dd4ff" stroke-width="1"/>
       <line x1="60" y1="-3" x2="60" y2="3" stroke="#2dd4ff" stroke-width="0.8"/>
       <line x1="120" y1="-5" x2="120" y2="5" stroke="#2dd4ff" stroke-width="1"/>
-      <text x="0" y="20" font-family="var(--font-mono)" font-size="11" letter-spacing="2" fill="#6b8ab0">0 — V LIGHT-YEARS</text>
+      <text x="0" y="20" font-family="var(--font-mono)" font-size="11" letter-spacing="2" fill="#6b8ab0">0 - X LIGHT-YEARS</text>
     </g>
   </svg>
 
   <ol class="starchart__nodes" role="list">
     {levels.map((l, i) => {
-      const p = waypoints[i] ?? waypoints[waypoints.length - 1];
-      const xPct = (p.x / 1600) * 100;
-      const yPct = (p.y / 720) * 100;
+      const p = points[i];
+      const xPct = (p.x / VB_W) * 100;
+      const yPct = (p.y / VB_H) * 100;
+      const rank = TIER_RANK[l.tier] ?? 1;
       return (
         <li
           class="starchart__pin"
-          style={`--x:${xPct}%;--y:${yPct}%;`}
+          style={`--x:${xPct.toFixed(2)}%;--y:${yPct.toFixed(2)}%;--i:${i};`}
           data-side={p.side}
+          data-vpos={p.vpos}
         >
           <a
             href={`/quest/${l.id}`}
             class="stage"
             data-level-id={l.id}
             data-level-index={i}
+            data-tier={l.tier}
             data-status="available"
             data-locked="false"
+            aria-label={`Sector ${PAD(i + 1)}: ${l.title}. Difficulty ${l.tier}. ${l.concept}.`}
           >
-            <span class="stage__node" aria-hidden="true">{PAD(i + 1)}</span>
+            <span class="stage__node" aria-hidden="true">
+              <span class="stage__num">{PAD(i + 1)}</span>
+            </span>
+            <span class="stage__pips" aria-hidden="true" data-rank={rank}>
+              <i></i><i></i><i></i>
+            </span>
             <span class="stage__label">
-              <span class="stage__eyebrow">SECTOR {PAD(i + 1)} · {l.tier.toUpperCase()}</span>
+              <span class="stage__eyebrow">
+                SECTOR {PAD(i + 1)} · <span class="stage__tierflag">{TIER_NUMERAL[rank]} {l.tier.toUpperCase()}</span>
+              </span>
               <span class="stage__title">{l.title}</span>
               <span class="stage__concept">{l.concept}</span>
+              <span class="stage__reward">+{l.rewards?.xp ?? 0} XP</span>
               <span class="stage__status" data-status>READY · ENGAGE</span>
             </span>
             <svg class="stage__tether" viewBox="0 0 60 24" aria-hidden="true" preserveAspectRatio="none">
@@ -202,5 +275,33 @@ const PAD = (n: number) => String(n).padStart(2, '0');
         if (status) status.textContent = 'LOCKED';
       }
     });
+
+    // Pointer-parallax - nudge the depth layers opposite the cursor so the
+    // chart feels three-dimensional. Transform-only, rAF-throttled, and
+    // disabled for reduced-motion + coarse (touch) pointers.
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var coarse = window.matchMedia('(pointer: coarse)').matches;
+    var chart = document.querySelector('.starchart');
+    var layers = chart ? chart.querySelectorAll('[data-depth]') : [];
+    if (chart && layers.length && !reduce && !coarse) {
+      var raf = 0, mx = 0, my = 0;
+      var apply = function () {
+        raf = 0;
+        layers.forEach(function (l) {
+          var d = parseFloat(l.getAttribute('data-depth')) || 0;
+          l.style.transform = 'translate(' + (-mx * d).toFixed(2) + 'px,' + (-my * d).toFixed(2) + 'px)';
+        });
+      };
+      chart.addEventListener('pointermove', function (e) {
+        var r = chart.getBoundingClientRect();
+        mx = (e.clientX - r.left) / r.width - 0.5;
+        my = (e.clientY - r.top) / r.height - 0.5;
+        if (!raf) raf = requestAnimationFrame(apply);
+      });
+      chart.addEventListener('pointerleave', function () {
+        mx = 0; my = 0;
+        if (!raf) raf = requestAnimationFrame(apply);
+      });
+    }
   })();
 </script>

@@ -1,15 +1,15 @@
 // Manuscript line-art icons. All paths share viewBox="0 0 24 24",
-// fill="none", stroke="currentColor". Designed to read at 16–96px.
+// fill="none", stroke="currentColor". Designed to read at 16-96px.
 
 export const ICON_PATHS = {
-  // Decorative — manuscript fleurons & ornaments
+  // Decorative - manuscript fleurons & ornaments
   'fleuron-star': [
     // Four-point sparkle with thin diagonal cross
     'M12 3 C12.6 8 13.5 9 18 12 C13.5 15 12.6 16 12 21 C11.4 16 10.5 15 6 12 C10.5 9 11.4 8 12 3 Z',
     'M4.5 4.5 L7 7 M19.5 4.5 L17 7 M4.5 19.5 L7 17 M19.5 19.5 L17 17',
   ],
   'fleuron-leaf': [
-    // Aldus leaf / hedera — twin curling leaves around a stem
+    // Aldus leaf / hedera - twin curling leaves around a stem
     'M12 4 C9 7 6 9 6 12 C6 14.5 8 16 10 15 C11.5 14.2 12 12 12 10',
     'M12 4 C15 7 18 9 18 12 C18 14.5 16 16 14 15 C12.5 14.2 12 12 12 10',
     'M12 10 L12 20 M9.5 19 L12 20 L14.5 19',
@@ -59,7 +59,7 @@ export const ICON_PATHS = {
 export type IconName = keyof typeof ICON_PATHS;
 
 /* ----------------------------------------------------------
- * Pixel-art NPC portraits — 12×12 grid, rendered as <rect>s.
+ * Pixel-art NPC portraits - 12×12 grid, rendered as <rect>s.
  * Each character below maps to a fill color in PORTRAIT_PALETTE.
  * The portrait keys mirror IconName so existing level data
  * (`portraitIcon: 'bell'` etc.) carries through unchanged.
@@ -81,7 +81,7 @@ export const PORTRAIT_PALETTE: Record<string, string | null> = {
 };
 
 export const PORTRAITS: Record<string, string[]> = {
-  // Bramble the Bell-Keeper — alarm operator with red helmet + alert lamp
+  // Bramble the Bell-Keeper - alarm operator with red helmet + alert lamp
   bell: [
     '............',
     '....KRYK....',
@@ -97,7 +97,7 @@ export const PORTRAITS: Record<string, string[]> = {
     '..DDRWWRDD..',
   ],
 
-  // Ash the Tavern Keeper — beacon keeper with yellow helmet + green LED
+  // Ash the Tavern Keeper - beacon keeper with yellow helmet + green LED
   signpost: [
     '.....G......',
     '....KYK.....',
@@ -113,7 +113,7 @@ export const PORTRAITS: Record<string, string[]> = {
     '..DYDDDYDD..',
   ],
 
-  // Mira the Cartographer — navigator with cyan visor (no visible eyes)
+  // Mira the Cartographer - navigator with cyan visor (no visible eyes)
   map: [
     '............',
     '....CCCC....',
@@ -129,7 +129,7 @@ export const PORTRAITS: Record<string, string[]> = {
     '..DDCCCCDD..',
   ],
 
-  // Old Eddric the Builder — engineer with orange hard hat + soul-patch
+  // Old Eddric the Builder - engineer with orange hard hat + soul-patch
   log: [
     '............',
     '...OOOOOO...',
@@ -145,7 +145,7 @@ export const PORTRAITS: Record<string, string[]> = {
     '..DOROORDD..',
   ],
 
-  // Lyra Keeper of Gates — security officer with magenta hood + green visor
+  // Lyra Keeper of Gates - security officer with magenta hood + green visor
   key: [
     '............',
     '....PPPP....',

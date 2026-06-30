@@ -2,7 +2,7 @@ import type { Level } from './types';
 
 export const translationPipeline: Level = {
   id: 'translation-pipeline',
-  number: 7,
+  number: 15,
   tier: 'expert',
   title: 'The Translation Pipeline',
   concept: 'From tokens.json to CSS custom properties',
@@ -11,9 +11,9 @@ export const translationPipeline: Level = {
     portraitIcon: 'map',
     dialogue: [
       "Tokens that never reach a UI are gossip. A pipeline is what turns them into something a browser can render.",
-      "The tokens.json is already loaded into `window.__tokens`. Your job: walk it and emit CSS custom properties on :root.",
+      "The tokens.json is loaded into `window.__tokens`. Your job: walk it, and for every leaf token emit a CSS custom property on :root.",
       "Path → var name: dots become hyphens. `color.brand.primary` becomes `--color-brand-primary`.",
-      "A token is any node with a `$value`. Skip groups, ignore `$type` and `$description` keys, and don't worry about aliases this run — every $value here is a literal.",
+      "But 2025.10 values are objects, not strings. A color object must become its `hex`; a dimension object `{ value, unit }` must become `value + unit`. Flattening is the pipeline's real work.",
     ],
   },
   starter: {
@@ -21,12 +21,12 @@ export const translationPipeline: Level = {
   "color": {
     "$type": "color",
     "brand": {
-      "primary": { "$value": "#2dd4ff" }
+      "primary": { "$value": { "colorSpace": "srgb", "components": [0.176, 0.831, 1], "hex": "#2dd4ff" } }
     }
   },
   "space": {
     "$type": "dimension",
-    "md": { "$value": "16px" }
+    "md": { "$value": { "value": 16, "unit": "px" } }
   }
 }
 `,
@@ -41,11 +41,19 @@ export const translationPipeline: Level = {
 }`,
     js: `// Walk window.__tokens and write each leaf token to :root as a
 // CSS custom property. e.g. color.brand.primary => --color-brand-primary
+// Object values must be flattened to CSS: a color object => its hex,
+// a dimension object { value, unit } => value + unit.
+function cssValue(v) {
+  // TODO: if v is a color object (has colorSpace), return v.hex
+  // TODO: if v is a dimension/duration object (has value + unit), return v.value + v.unit
+  // TODO: otherwise return v as-is
+}
+
 function applyTokensToRoot(tokens) {
   const root = document.documentElement;
 
   function walk(node, path) {
-    // TODO: if node is a token (has $value), set --<path-with-dashes>
+    // TODO: if node is a token (has $value), set --<path-with-dashes> to cssValue(node.$value)
     // TODO: otherwise, recurse into each child key (skipping $-prefixed keys)
   }
 
@@ -55,7 +63,7 @@ function applyTokensToRoot(tokens) {
 applyTokensToRoot(window.__tokens);
 `,
   },
-  hint: 'A node is a token when `node && typeof node === "object" && "$value" in node`. Recurse for everything else, but skip any key starting with `$`. Use `root.style.setProperty("--" + path.join("-"), node.$value)`.',
+  hint: 'A node is a token when `node && typeof node === "object" && "$value" in node`. For the value: `if (v && v.colorSpace) return v.hex; if (v && "value" in v && "unit" in v) return v.value + v.unit; return v;`. Recurse otherwise, skipping any key starting with `$`. Emit with `root.style.setProperty("--" + path.join("-"), cssValue(node.$value))`.',
   tests: [
     {
       kind: 'tokenJsonValid',
@@ -65,7 +73,7 @@ applyTokensToRoot(window.__tokens);
     {
       kind: 'cssVarFromToken',
       id: 'brand-var-set',
-      description: '--color-brand-primary is set on :root from the token.',
+      description: '--color-brand-primary is set on :root, flattened to the hex.',
       selector: ':root',
       cssVar: '--color-brand-primary',
       expected: '#2dd4ff',
@@ -73,7 +81,7 @@ applyTokensToRoot(window.__tokens);
     {
       kind: 'cssVarFromToken',
       id: 'space-var-set',
-      description: '--space-md is set on :root from the token.',
+      description: '--space-md is set on :root, flattened to "16px".',
       selector: ':root',
       cssVar: '--space-md',
       expected: '16px',
@@ -96,17 +104,22 @@ applyTokensToRoot(window.__tokens);
     },
   ],
   rewards: {
-    xp: 200,
+    xp: 210,
     badge: 'Pipeline-Wright',
     spellbookEntry: {
       title: 'Tokens are inert without a translator',
       summary:
-        'Production pipelines (Style Dictionary, Theo, Cobalt) read tokens.json and emit platform-native artifacts: CSS custom properties, Sass maps, Swift constants, Android resources. The core algorithm is the same one you wrote: walk the tree, find $value-bearing nodes, transform path → name, emit. Real builds also resolve aliases and run platform-specific value transforms (e.g. `200ms` → `0.2` for iOS).',
-      snippet: `function applyTokensToRoot(tokens) {
+        'Production pipelines (Style Dictionary, Cobalt, Terrazzo) read tokens.json and emit platform-native artifacts: CSS custom properties, Sass maps, Swift constants, Android resources. The algorithm is the one you wrote: walk the tree, find $value-bearing nodes, transform path → name, flatten the structured value to the platform\'s syntax, emit. Real builds also resolve aliases and run per-platform transforms (a duration object → `200ms` for CSS but `0.2` for an iOS API).',
+      snippet: `function cssValue(v) {
+  if (v && v.colorSpace) return v.hex;
+  if (v && 'value' in v && 'unit' in v) return v.value + v.unit;
+  return v;
+}
+function applyTokensToRoot(tokens) {
   const root = document.documentElement;
   (function walk(node, path) {
     if (node && typeof node === 'object' && '$value' in node) {
-      root.style.setProperty('--' + path.join('-'), node.$value);
+      root.style.setProperty('--' + path.join('-'), cssValue(node.$value));
       return;
     }
     for (const k in node) {

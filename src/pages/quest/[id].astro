@@ -42,7 +42,7 @@ const PAD = (n: number) => String(n).padStart(2, '0');
         </h1>
 
         <p class="brief__verse">
-          Mission brief — the pilot confronts <strong>{level.concept}</strong>
+          Mission brief: the pilot confronts <strong>{level.concept}</strong>
           and restores order to the sector before the next wave.
         </p>
       </div>
@@ -54,7 +54,7 @@ const PAD = (n: number) => String(n).padStart(2, '0');
             data-state={i === idx ? 'active' : i < idx ? 'done' : 'pending'}
             data-level-id={l.id}
           >
-            <a href={`/quest/${l.id}`} aria-label={`Sector ${PAD(i + 1)} — ${l.title}`}>
+            <a href={`/quest/${l.id}`} aria-label={`Sector ${PAD(i + 1)}: ${l.title}`}>
               <span class="sector-pip__num">{PAD(i + 1)}</span>
               <span class="sector-pip__bar"></span>
             </a>

@@ -3,8 +3,12 @@ import type { AssertionResult, Level } from '~/levels/types';
 import { CodeEditor, type EditorTab } from './CodeEditor';
 import { Sandbox, type SandboxHandle } from './Sandbox';
 import { TestList } from './TestList';
+import { TierComplete } from './TierComplete';
 import { runTestsInSandbox } from '~/lib/test-runner';
-import { loadProgress, markCompleted } from '~/lib/progress';
+import { loadProgress, markCompleted, celebrateTierOnce } from '~/lib/progress';
+import { levels } from '~/levels';
+
+type Tier = 'beginner' | 'intermediate' | 'expert';
 
 type Props = {
   level: Level;
@@ -32,6 +36,7 @@ export function LevelRunner({ level, nextLevelHref }: Props) {
   const [, setFailedAttempts] = useState(0);
   const [hintShown, setHintShown] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [celebrateTier, setCelebrateTier] = useState<Tier | null>(null);
   const sandboxRef = useRef<SandboxHandle>(null);
 
   // restore completion state
@@ -59,7 +64,15 @@ export function LevelRunner({ level, nextLevelHref }: Props) {
       setResults(out.results);
       if (out.allPassed) {
         if (!completed) {
-          markCompleted(level.id, level.rewards);
+          const p = markCompleted(level.id, level.rewards);
+          // Did clearing this sector clear its whole difficulty arc? If so,
+          // fire the arc-cleared interstitial (once per tier).
+          const arcDone = levels
+            .filter((l) => l.tier === level.tier)
+            .every((l) => p.completed[l.id]);
+          if (arcDone && celebrateTierOnce(level.tier)) {
+            setCelebrateTier(level.tier as Tier);
+          }
         }
         setCompleted(true);
       } else {
@@ -117,7 +130,7 @@ export function LevelRunner({ level, nextLevelHref }: Props) {
             ABORT · RESET
           </button>
           <span style={{ flex: 1 }} />
-          <span className="eyebrow">Diagnostics — {level.title}</span>
+          <span className="eyebrow">Diagnostics · {level.title}</span>
         </header>
 
         <TestList tests={level.tests} results={results} running={running} />
@@ -132,7 +145,7 @@ export function LevelRunner({ level, nextLevelHref }: Props) {
         {completed && (
           <div className="victory" role="status" aria-live="polite">
             <div className="victory__seal" aria-hidden="true">★</div>
-            <p className="victory__subtitle">— SECTOR CLEARED · {level.rewards.badge.toUpperCase()} —</p>
+            <p className="victory__subtitle">SECTOR CLEARED · {level.rewards.badge.toUpperCase()}</p>
             <h3>WAVE COMPLETE</h3>
             <p className="victory__lede">
               +{level.rewards.xp} XP · transmission from {level.npc.name} archived to your pilot log.
@@ -166,6 +179,15 @@ export function LevelRunner({ level, nextLevelHref }: Props) {
           </div>
         )}
       </div>
+
+      {celebrateTier && (
+        <TierComplete
+          tier={celebrateTier}
+          levels={levels}
+          nextHref={nextLevelHref}
+          onClose={() => setCelebrateTier(null)}
+        />
+      )}
     </section>
   );
 }

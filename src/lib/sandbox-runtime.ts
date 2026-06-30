@@ -18,7 +18,7 @@ import type { StarterCode } from '~/levels/types';
 
 const AXE_CDN = 'https://cdn.jsdelivr.net/npm/axe-core@4.10.2/axe.min.js';
 
-// The runtime body — runs inside the iframe.
+// The runtime body - runs inside the iframe.
 // IMPORTANT: this file is shipped as-is into srcdoc. Keep it ES2019-friendly,
 // no imports, no TS-only syntax.
 const RUNTIME_SCRIPT = `
@@ -114,7 +114,7 @@ const RUNTIME_SCRIPT = `
         if (m) { current = m[1].trim(); continue; }
         return { ok: true, value: v };
       }
-      // non-string $value (composite, number, etc.) — return as-is
+      // non-string $value (composite, number, etc.) - return as-is
       return { ok: true, value: v };
     }
   }

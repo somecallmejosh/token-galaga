@@ -2,7 +2,7 @@ import type { Level } from './types';
 
 export const forgeAGroup: Level = {
   id: 'forge-a-group',
-  number: 3,
+  number: 5,
   tier: 'beginner',
   title: 'Forge a Group',
   concept: 'Groups, $type inheritance, $description',
@@ -12,7 +12,7 @@ export const forgeAGroup: Level = {
     dialogue: [
       "Tokens are easier to find when their paths tell a story. Groups are how we tell it.",
       "Any object without a $value is a group. Groups can carry $type and $description, and descendants inherit $type when they don't declare their own.",
-      "Build me a `color.brand` group with a $type of `color`. Inside it, place `primary` (#2dd4ff) and `secondary` (#ff5fbf) — neither needs to repeat $type.",
+      "Build me a `color.brand` group with a $type of `color`. Inside it sit `primary` and `secondary` - full color objects, but neither should repeat $type.",
       "Add a $description on the group so the next pilot knows why the tokens exist.",
     ],
   },
@@ -20,13 +20,13 @@ export const forgeAGroup: Level = {
     tokens: `{
   "color": {
     "brand": {
-      "primary":   { "$value": "#2dd4ff" },
-      "secondary": { "$value": "#ff5fbf" }
+      "primary":   { "$value": { "colorSpace": "srgb", "components": [0.176, 0.831, 1], "hex": "#2dd4ff" } },
+      "secondary": { "$value": { "colorSpace": "srgb", "components": [1, 0.373, 0.749], "hex": "#ff5fbf" } }
     }
   }
 }
 `,
-    html: `<p>Add a group-level <code>$type</code> and a <code>$description</code> on <code>color.brand</code>.</p>`,
+    html: `<p>Add a group-level <code>$type</code> and a <code>$description</code> on <code>color.brand</code>. The two tokens already carry full color objects.</p>`,
   },
   hint: 'On the `color.brand` group, add `"$type": "color"` and a `"$description": "..."` field. Group $type cascades to every descendant token that omits its own.',
   tests: [
@@ -59,19 +59,19 @@ export const forgeAGroup: Level = {
     },
   ],
   rewards: {
-    xp: 130,
+    xp: 140,
     badge: 'Cartographer',
     spellbookEntry: {
       title: 'Groups give tokens a shape',
       summary:
-        'Groups are objects without $value. They organize tokens into hierarchies (color.brand.primary). $type declared on a group cascades to every descendant token that omits its own $type — a small concession that prevents enormous duplication. $description on a group is a great place to record intent.',
+        'Groups are objects without $value. They organize tokens into hierarchies (color.brand.primary). $type declared on a group cascades to every descendant token that omits its own $type - a small concession that prevents enormous duplication. $description on a group is a great place to record intent. The closest ancestor that declares $type wins.',
       snippet: `{
   "color": {
     "brand": {
       "$type": "color",
       "$description": "Primary brand palette",
-      "primary":   { "$value": "#2dd4ff" },
-      "secondary": { "$value": "#ff5fbf" }
+      "primary":   { "$value": { "colorSpace": "srgb", "components": [0.176, 0.831, 1], "hex": "#2dd4ff" } },
+      "secondary": { "$value": { "colorSpace": "srgb", "components": [1, 0.373, 0.749], "hex": "#ff5fbf" } }
     }
   }
 }`,

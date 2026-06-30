@@ -1,11 +1,11 @@
 /* ----------------------------------------------------------
- * Token Adventure — arcade component styles
+ * Token Adventure - arcade component styles
  * Quest pages, story panel, workshop (editor + viewport),
  * diagnostics, victory, world map, intel archive.
  * ---------------------------------------------------------- */
 
 /* ==========================================================
- * Home — landing cabinet + mission select
+ * Home - landing cabinet + mission select
  * ========================================================== */
 
 .cabinet {
@@ -32,6 +32,36 @@
   background: repeating-linear-gradient(180deg, transparent 0 2px, rgba(255,255,255,0.025) 2px 3px);
 }
 .cabinet > * { position: relative; z-index: 1; }
+
+/* Boot sequence - a bright scanline sweeps the cabinet once on load,
+ * like a CRT powering on. One-shot, clipped by the cabinet's overflow. */
+.cabinet::after {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(45, 212, 255, 0) 44%,
+    rgba(170, 238, 255, 0.55) 50%,
+    rgba(45, 212, 255, 0) 56%,
+    transparent 100%
+  );
+  transform: translateY(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cabinet::after { animation: cabinet-sweep 1100ms ease-out 220ms 1 both; }
+  .marquee-title { animation: title-poweron 900ms steps(1, end) 260ms 1 both; }
+}
+@keyframes cabinet-sweep { to { transform: translateY(100%); } }
+@keyframes title-poweron {
+  0%   { opacity: 0; }
+  18%  { opacity: 0.65; }
+  24%  { opacity: 0.12; }
+  40%  { opacity: 0.9; }
+  46%  { opacity: 0.3; }
+  60%  { opacity: 1; }
+  100% { opacity: 1; }
+}
 
 .cabinet__hud { margin-bottom: var(--space-6); }
 
@@ -155,7 +185,7 @@
 }
 .dossier__status { color: var(--success) !important; }
 
-/* Cabinet intro — title + verse + CTA */
+/* Cabinet intro - title + verse + CTA */
 .cabinet__intro { display: grid; gap: var(--space-4); min-width: 0; }
 .cabinet__intro > * { min-width: 0; max-width: 100%; }
 .cabinet__eyebrow {
@@ -175,10 +205,10 @@
   justify-content: center;
   gap: clamp(6px, 1.4vw, 18px);
   font-family: var(--font-display);
-  font-size: clamp(1rem, 5.6vw, 3rem);
+  font-size: clamp(1rem, 5.8vw, 3.35rem);
   line-height: 1.05;
-  color: var(--cyan-400);
-  text-shadow: 0 0 14px rgba(45, 212, 255, 0.55);
+  color: var(--cyan-300);
+  text-shadow: 0 0 6px rgba(170, 238, 255, 0.7), 0 0 26px rgba(45, 212, 255, 0.5);
   padding: clamp(10px, 2vw, 18px) clamp(10px, 2.4vw, 24px);
   background: rgba(11, 11, 34, 0.8);
   border: 2px solid rgba(45, 212, 255, 0.55);
@@ -248,7 +278,7 @@
 }
 
 /* ==========================================================
- * Star chart — mission-select map
+ * Star chart - mission-select map
  * ========================================================== */
 
 .starchart-section {
@@ -305,6 +335,29 @@
   z-index: 0;
 }
 
+/* Route ship - a scout that flies the charted route. Uses offset-path so
+ * it tracks the exact serpentine and points the way. */
+.starchart__ship {
+  fill: var(--cyan-200);
+  offset-rotate: auto;
+  offset-distance: 0%;
+  filter: drop-shadow(0 0 5px rgba(45, 212, 255, 0.9));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .starchart__ship { animation: sc-ship-travel 17s linear infinite; }
+}
+@keyframes sc-ship-travel {
+  from { offset-distance: 0%; }
+  to   { offset-distance: 100%; }
+}
+
+/* Pointer-parallax depth layers (nebula, planets, far stars). The JS sets a
+ * transform per layer on pointer move; the transition smooths the drift. */
+.starchart [data-depth] { transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .starchart [data-depth] { transform: none !important; }
+}
+
 .starchart__nodes {
   position: absolute; inset: 0;
   margin: 0; padding: 0;
@@ -328,21 +381,26 @@
 }
 .stage:hover { text-decoration: none; }
 
+/* Tier identity - colour + glow per difficulty arc */
+.stage[data-tier='beginner']     { --tier-color: var(--cyan-400);    --tier-rgb: 45, 212, 255; }
+.stage[data-tier='intermediate'] { --tier-color: var(--yellow-400);  --tier-rgb: 255, 227, 90; }
+.stage[data-tier='expert']       { --tier-color: var(--magenta-400); --tier-rgb: 255, 95, 191; }
+
 .stage__node {
   position: absolute;
-  left: -32px; top: -32px;
-  width: 64px; height: 64px;
+  left: -28px; top: -28px;
+  width: 56px; height: 56px;
   display: grid; place-items: center;
   border-radius: 50%;
-  border: 2px solid var(--cyan-400);
+  border: 2px solid var(--tier-color, var(--cyan-400));
   background: radial-gradient(circle at 30% 30%, var(--space-700), var(--space-900));
   font-family: var(--font-display);
-  font-size: 14px;
-  color: var(--cyan-300);
-  text-shadow: 0 0 6px rgba(45, 212, 255, 0.7);
+  font-size: 13px;
+  color: var(--tier-color, var(--cyan-300));
+  text-shadow: 0 0 6px rgba(var(--tier-rgb, 45, 212, 255), 0.7);
   box-shadow:
     inset 0 0 0 1px rgba(0,0,0,0.6),
-    0 0 18px rgba(45, 212, 255, 0.4);
+    0 0 16px rgba(var(--tier-rgb, 45, 212, 255), 0.4);
   transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms, border-color 220ms;
 }
 .stage__node::before {
@@ -395,29 +453,71 @@
   font-size: 18px;
 }
 
-/* Stage label callout */
+/* Stage label callout - a mission dossier revealed on hover/focus */
 .stage__label {
   position: absolute;
-  top: -10px;
-  width: clamp(180px, 18vw, 240px);
+  width: clamp(190px, 17vw, 240px);
   display: grid;
   gap: 4px;
   padding: var(--space-3) var(--space-4);
-  background: rgba(11, 11, 34, 0.92);
+  background: rgba(7, 7, 26, 0.95);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(45, 212, 255, 0.45);
+  border: 1px solid rgba(var(--tier-rgb, 45, 212, 255), 0.55);
   border-radius: var(--radius-sm);
   text-align: left;
-  box-shadow: 0 8px 22px -8px rgba(0,0,0,0.6);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.5),
+    0 12px 30px -10px rgba(0,0,0,0.8),
+    0 0 22px -6px rgba(var(--tier-rgb, 45, 212, 255), 0.5);
+  /* Hidden until the beacon is hovered/focused */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 5;
+  transition:
+    opacity 200ms ease,
+    visibility 200ms ease,
+    transform 240ms cubic-bezier(.2,.9,.25,1);
 }
-.starchart__pin[data-side='right'] .stage__label {
-  left: 44px;
+.stage__label::before {
+  /* connector nub toward the node */
+  content: '';
+  position: absolute;
+  width: 8px; height: 8px;
+  background: rgba(7, 7, 26, 0.95);
+  border: 1px solid rgba(var(--tier-rgb, 45, 212, 255), 0.55);
+  transform: rotate(45deg);
+  z-index: -1;
 }
-.starchart__pin[data-side='left'] .stage__label {
-  left: -44px;
-  transform: translateX(-100%);
+
+/* Vertical placement: nodes in the upper field drop their dossier below,
+   lower-field nodes raise it above. */
+.starchart__pin[data-vpos='down'] .stage__label { top: 34px; }
+.starchart__pin[data-vpos='up']   .stage__label { bottom: 34px; }
+.starchart__pin[data-vpos='down'] .stage__label::before { top: -5px; }
+.starchart__pin[data-vpos='up']   .stage__label::before { bottom: -5px; }
+
+/* Horizontal placement + reveal offsets (kept distinct per side so the
+   slide-in travels outward from the beacon). */
+.starchart__pin[data-side='right'] .stage__label { left: 40px; transform: translateX(-8px); }
+.starchart__pin[data-side='left']  .stage__label { left: -40px; transform: translateX(calc(-100% + 8px)); }
+.starchart__pin[data-side='right'] .stage__label::before { left: 14px; }
+.starchart__pin[data-side='left']  .stage__label::before { right: 14px; }
+
+.stage:hover .stage__label,
+.stage:focus-visible .stage__label {
+  opacity: 1;
+  visibility: visible;
 }
+.starchart__pin[data-side='right'] .stage:hover .stage__label,
+.starchart__pin[data-side='right'] .stage:focus-visible .stage__label { transform: translateX(0); }
+.starchart__pin[data-side='left']  .stage:hover .stage__label,
+.starchart__pin[data-side='left']  .stage:focus-visible .stage__label { transform: translateX(-100%); }
+
+/* Raise the hovered pin above its neighbours so the dossier is never clipped. */
+.starchart__pin:hover,
+.starchart__pin:focus-within { z-index: 20; }
 .stage__eyebrow {
   font-family: var(--font-display);
   font-size: 9px;
@@ -459,6 +559,160 @@
 }
 .starchart__pin[data-side='right'] .stage__tether { left: 28px; }
 .starchart__pin[data-side='left']  .stage__tether { left: -28px; transform: scaleX(-1); }
+.stage__tether { opacity: 0; transition: opacity 200ms ease; }
+.starchart__pin[data-side='left'] .stage__tether { transform: scaleX(-1); opacity: 0; }
+.stage:hover .stage__tether,
+.stage:focus-visible .stage__tether { opacity: 1; }
+
+/* Sector numeral inside the node */
+.stage__num { display: block; }
+
+/* Reward chip inside the dossier */
+.stage__reward {
+  justify-self: start;
+  font-family: var(--font-display);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--rule-gilt);
+  border-radius: var(--radius-xs);
+  padding: 3px 6px;
+  margin-top: 2px;
+}
+.stage__tierflag { color: var(--tier-color, var(--accent)); }
+
+/* Difficulty pips - always-visible 1/2/3 diamonds beneath each beacon */
+.stage__pips {
+  position: absolute;
+  left: 0; top: 34px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+.stage__pips > i {
+  width: 6px; height: 6px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(var(--tier-rgb, 45, 212, 255), 0.55);
+  background: transparent;
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+.stage__pips[data-rank='1'] > i:nth-child(-n+1),
+.stage__pips[data-rank='2'] > i:nth-child(-n+2),
+.stage__pips[data-rank='3'] > i:nth-child(-n+3) {
+  background: var(--tier-color, var(--cyan-400));
+  box-shadow: 0 0 6px rgba(var(--tier-rgb, 45, 212, 255), 0.8);
+}
+.stage[data-locked='true'] .stage__pips > i {
+  border-color: var(--steel-600);
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.stage[data-status='completed'] .stage__pips > i {
+  border-color: var(--green-500);
+}
+
+/* ---- Motion: arcs draw in, beacons warp in + breathe, the next one locks on ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .starchart__arc {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: sc-arc-draw 1.4s cubic-bezier(.5,0,.2,1) forwards;
+    animation-delay: var(--arc-delay, 0.2s);
+  }
+  .starchart__route {
+    animation: sc-route-travel 2.4s linear infinite;
+  }
+  .starchart__pin {
+    opacity: 0;
+    animation: sc-warp-in 0.5s cubic-bezier(.2,.9,.25,1) forwards;
+    animation-delay: calc(0.25s + var(--i, 0) * 0.06s);
+  }
+  .stage[data-status='available'] .stage__node {
+    animation: sc-beacon 1.8s ease-in-out infinite;
+  }
+  /* Target-lock reticle on the next mission */
+  .stage[data-status='available'] .stage__node::before {
+    opacity: 1;
+    border-style: solid;
+    border-color: rgba(var(--tier-rgb, 45, 212, 255), 0.5);
+    animation: sc-lock 2.4s linear infinite;
+  }
+  .sc-twinkle { animation: sc-twinkle 3.2s ease-in-out infinite; animation-delay: var(--tw, 0s); }
+}
+
+@keyframes sc-arc-draw { to { stroke-dashoffset: 0; } }
+@keyframes sc-route-travel { to { stroke-dashoffset: -26; } }
+@keyframes sc-warp-in {
+  0%   { opacity: 0; transform: scale(0.4); }
+  70%  { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes sc-beacon {
+  0%, 100% { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.6), 0 0 16px rgba(var(--tier-rgb,45,212,255),0.4); }
+  50%      { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.6), 0 0 30px rgba(var(--tier-rgb,45,212,255),0.85); }
+}
+@keyframes sc-lock {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes sc-twinkle {
+  0%, 100% { opacity: 0.25; }
+  50%      { opacity: 1; }
+}
+/* The warp-in sets the pin's starting opacity to 0; ensure it lands visible. */
+.starchart__pin { transform-origin: var(--x, 50%) var(--y, 50%); }
+
+/* ==========================================================
+ * Difficulty legend (home star-chart header)
+ * ========================================================== */
+.tier-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tier-legend__item {
+  --tier-color: var(--cyan-400);
+  --tier-rgb: 45, 212, 255;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  border: 1px solid rgba(var(--tier-rgb), 0.4);
+  border-radius: var(--radius-sm);
+  background: rgba(var(--tier-rgb), 0.06);
+}
+.tier-legend__item[data-tier='intermediate'] { --tier-color: var(--yellow-400); --tier-rgb: 255, 227, 90; }
+.tier-legend__item[data-tier='expert']       { --tier-color: var(--magenta-400); --tier-rgb: 255, 95, 191; }
+.tier-legend__pips { display: inline-flex; gap: 3px; }
+.tier-legend__pips > i {
+  width: 6px; height: 6px;
+  transform: rotate(45deg);
+  background: var(--tier-color);
+  box-shadow: 0 0 6px rgba(var(--tier-rgb), 0.8);
+}
+.tier-legend__rank {
+  font-family: var(--font-display);
+  font-size: 9px;
+  color: var(--tier-color);
+}
+.tier-legend__name {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--fg-soft);
+}
+.tier-legend__count {
+  font-family: var(--font-arcade);
+  font-size: 15px;
+  color: var(--fg-muted);
+  margin-left: 2px;
+}
+.tier-legend__count::before { content: '·\00a0'; }
 
 /* Collapse chart to vertical mission list on small screens */
 @media (max-width: 1024px) {
@@ -514,12 +768,20 @@
     padding: 0;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    /* Always visible in the collapsed list - no hover on touch */
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
+  .stage__label::before { display: none; }
+  /* The standalone beacon pips are absolute on the chart; in the list the
+     dossier's tier flag + reward chip carry the difficulty instead. */
+  .stage__pips { display: none; }
   .stage__tether { display: none; }
 }
 
 /* ==========================================================
- * Quest page — mission brief header
+ * Quest page - mission brief header
  * ========================================================== */
 
 .brief {
@@ -617,6 +879,16 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* On narrow screens the display face is very wide - let the title fill the
+   column and wrap instead of overflowing past the viewport edge. */
+@media (max-width: 560px) {
+  .brief__title {
+    width: 100%;
+    font-size: clamp(0.68rem, 4.6vw, 1rem);
+    padding: 10px 12px;
+  }
+  .brief__title-text { letter-spacing: 0.02em; }
+}
 
 .brief__verse {
   margin: var(--space-4) 0 0;
@@ -638,44 +910,49 @@
   white-space: nowrap;
 }
 
+/* Briefing body - title + verse stacked. The sector tracker is a
+ * full-width rail BELOW (no longer a side column - that collided). */
 .brief__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: clamp(var(--space-4), 3vw, var(--space-7));
-  align-items: end;
+  gap: clamp(var(--space-4), 2.4vw, var(--space-6));
 }
-@media (max-width: 880px) {
-  .brief__body { grid-template-columns: 1fr; }
-}
-.brief__lead { display: grid; gap: var(--space-3); align-content: start; }
+.brief__lead { display: grid; gap: var(--space-3); align-content: start; max-width: 78ch; }
 
-/* Sector pips — small wave-progress ladder */
+/* Sector pips - full-width wave-progress rail (the "wave tracker") */
 .sector-pips {
   list-style: none;
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  background: rgba(0, 0, 0, 0.4);
+  padding: var(--space-3) clamp(var(--space-3), 2vw, var(--space-5));
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: clamp(4px, 0.6vw, 10px);
+  background:
+    linear-gradient(180deg, rgba(45, 212, 255, 0.05), transparent 70%),
+    rgba(0, 0, 0, 0.45);
   border: 2px solid rgba(45, 212, 255, 0.3);
   border-radius: var(--radius-sm);
-  align-self: end;
-  max-width: 100%;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.5);
+  width: 100%;
 }
-@media (max-width: 880px) {
-  .sector-pips { justify-self: start; }
+/* Below ~640px, 20 columns get too thin - wrap to an even multi-row grid. */
+@media (max-width: 640px) {
+  .sector-pips {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(10, 1fr);
+    grid-auto-columns: auto;
+    gap: 6px;
+    padding: var(--space-2) var(--space-3);
+  }
 }
-@media (max-width: 420px) {
-  .sector-pips { padding: var(--space-2); gap: 6px; }
-  .sector-pip > a { padding: 4px 6px; }
-  .sector-pip__bar { width: 22px; }
+@media (max-width: 380px) {
+  .sector-pips { grid-template-columns: repeat(5, 1fr); }
 }
 .sector-pip > a {
   display: grid;
-  gap: 6px;
+  gap: 5px;
   justify-items: center;
-  padding: 4px 10px;
+  padding: 4px 2px;
   text-decoration: none;
   border-radius: var(--radius-xs);
   transition: background 160ms;
@@ -683,14 +960,14 @@
 .sector-pip > a:hover { background: rgba(45, 212, 255, 0.1); }
 .sector-pip__num {
   font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: 0.1em;
+  font-size: 8px;
+  letter-spacing: 0.04em;
   color: var(--steel-500);
 }
 .sector-pip__bar {
   display: block;
-  width: 28px;
-  height: 4px;
+  width: 100%;
+  height: 5px;
   background: var(--steel-600);
   border-radius: 2px;
 }
@@ -716,7 +993,7 @@
   .sector-pip[data-state='active'] .sector-pip__bar { animation: none; }
 }
 
-/* Sector pager — between workshop & footer */
+/* Sector pager - between workshop & footer */
 .sector-pager {
   margin-top: var(--space-7);
   display: grid;
@@ -781,7 +1058,7 @@
 }
 
 /* ==========================================================
- * Story panel — incoming transmission
+ * Story panel - incoming transmission
  * ========================================================== */
 
 .story {
@@ -835,12 +1112,12 @@
   z-index: 1;
 }
 .story__roundel .story__portrait {
-  /* pixel portraits — render larger and crisp */
+  /* pixel portraits - render larger and crisp */
   width: 72px; height: 72px;
   image-rendering: pixelated;
   filter: drop-shadow(0 0 4px rgba(45, 212, 255, 0.35));
 }
-/* Scanning beam — sweeps top-to-bottom to read as "incoming signal" */
+/* Scanning beam - sweeps top-to-bottom to read as "incoming signal" */
 .story__roundel::before {
   content: '';
   position: absolute;
@@ -857,7 +1134,7 @@
   animation: roundel-scan 2.6s linear infinite;
   z-index: 0;
 }
-/* Status dot — top-right "live" indicator */
+/* Status dot - top-right "live" indicator */
 .story__roundel::after {
   content: '';
   position: absolute;
@@ -940,7 +1217,7 @@
 }
 
 /* ==========================================================
- * Workshop — flight deck (editor + viewport)
+ * Workshop - flight deck (editor + viewport)
  * ========================================================== */
 
 .runner {
@@ -1082,7 +1359,7 @@
     radial-gradient(120% 90% at 50% 50%, transparent 60%, rgba(0,0,0,0.4) 100%),
     repeating-linear-gradient(180deg, transparent 0 2px, rgba(255,255,255,0.03) 2px 3px);
 }
-/* Corner brackets — viewport "reticle" feel */
+/* Corner brackets - viewport "reticle" feel */
 .sandbox__stage::after {
   content: '';
   position: absolute;
@@ -1117,7 +1394,7 @@
 }
 
 /* ==========================================================
- * Diagnostics — the test list
+ * Diagnostics - the test list
  * ========================================================== */
 
 .trial-section {
@@ -1251,7 +1528,7 @@
 }
 
 /* ==========================================================
- * Victory — wave cleared
+ * Victory - wave cleared
  * ========================================================== */
 
 .victory {
@@ -1677,4 +1954,266 @@
   font-family: var(--font-display); font-size: 11px;
   letter-spacing: 0.18em; color: var(--red-400);
   line-height: 2.2;
+}
+
+/* ==========================================================
+ * Arc-cleared interstitial — fires when a whole difficulty
+ * tier is completed. Escalates: beginner (cyan) -> intermediate
+ * (yellow) -> expert finale (magenta, ship flyby, big burst).
+ * ========================================================== */
+
+.tier-clear {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  isolation: isolate;
+  --tier-c: var(--cyan-400);
+  --tier-rgb: 45, 212, 255;
+}
+.tier-clear[data-tier='beginner']     { --tier-c: var(--cyan-400);    --tier-rgb: 45, 212, 255; }
+.tier-clear[data-tier='intermediate'] { --tier-c: var(--yellow-400);  --tier-rgb: 255, 227, 90; }
+.tier-clear[data-tier='expert']       { --tier-c: var(--magenta-400); --tier-rgb: 255, 95, 191; }
+
+.tier-clear__backdrop {
+  position: absolute; inset: 0;
+  border: 0; padding: 0; cursor: pointer;
+  background:
+    radial-gradient(120% 100% at 50% 38%, rgba(var(--tier-rgb), 0.18), transparent 60%),
+    rgba(3, 3, 18, 0.86);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: tc-fade 240ms ease-out both;
+}
+
+.tier-clear__fx {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  pointer-events: none; overflow: hidden;
+  z-index: 1;
+}
+
+/* Rotating starburst behind the panel */
+.tier-clear__rays {
+  position: absolute;
+  width: 170vmax; height: 170vmax;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(var(--tier-rgb), 0.10) 0deg 5deg,
+    transparent 5deg 16deg
+  );
+  opacity: 0;
+  animation: tc-rays-in 700ms ease-out both, tc-spin 22s linear 200ms infinite;
+}
+.tier-clear[data-finale='true'] .tier-clear__rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 95, 191, 0.12) 0deg 5deg,
+    transparent 5deg 14deg,
+    rgba(45, 212, 255, 0.10) 14deg 19deg,
+    transparent 19deg 28deg
+  );
+  animation: tc-rays-in 700ms ease-out both, tc-spin 16s linear 200ms infinite;
+}
+
+/* One-shot light bloom on open */
+.tier-clear__flash {
+  position: absolute;
+  width: 90vmax; height: 90vmax; border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--tier-rgb), 0.55), transparent 60%);
+  animation: tc-flash 760ms ease-out both;
+}
+
+/* Particle explosion from centre */
+.tier-clear__particles { position: absolute; top: 50%; left: 50%; width: 0; height: 0; }
+.tier-clear__p {
+  position: absolute; top: 0; left: 0;
+  width: var(--sz); height: var(--sz);
+  border-radius: 1px;
+  transform: scale(0);
+  box-shadow: 0 0 6px rgba(var(--tier-rgb), 0.45);
+  animation: tc-particle var(--dur) cubic-bezier(0.12, 0.7, 0.3, 1) var(--d) both;
+}
+
+/* Finale: a scout streaks across the screen */
+.tier-clear__ship {
+  position: absolute; top: 30%; left: 0;
+  width: 60px; height: 60px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 10px rgba(45, 212, 255, 0.9));
+  animation: tc-flyby 2600ms cubic-bezier(0.3, 0, 0.2, 1) 300ms both;
+}
+
+.tier-clear__panel {
+  position: relative; z-index: 2;
+  width: min(560px, 100%);
+  text-align: center;
+  padding: clamp(24px, 4vw, 44px) clamp(20px, 4vw, 44px);
+  background:
+    linear-gradient(180deg, rgba(var(--tier-rgb), 0.09), transparent 55%),
+    var(--bg-raised);
+  border: 2px solid var(--tier-c);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 0 44px -6px rgba(var(--tier-rgb), 0.6),
+    0 30px 80px -20px #000;
+  overflow: hidden;
+  animation: tc-pop 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.tier-clear__panel::before {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0 2px, rgba(255, 255, 255, 0.03) 2px 3px);
+}
+.tier-clear__panel > * { position: relative; }
+
+.tier-clear__eyebrow {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: 10px; letter-spacing: 0.22em;
+  color: var(--tier-c);
+  text-shadow: 0 0 8px rgba(var(--tier-rgb), 0.6);
+}
+
+.tier-clear__seal {
+  width: 88px; height: 88px;
+  margin: 0 auto var(--space-4);
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 32% 28%, #ffffff, var(--tier-c) 55%, rgba(var(--tier-rgb), 0.35));
+  color: var(--space-900);
+  box-shadow:
+    0 0 30px -4px rgba(var(--tier-rgb), 0.85),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.3);
+  animation: tc-stamp 540ms cubic-bezier(0.2, 1.5, 0.4, 1) 160ms both;
+}
+.tier-clear__seal-rank { font-family: var(--font-display); font-size: 28px; line-height: 1; }
+
+.tier-clear__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 5vw, 2.3rem);
+  line-height: 1.1;
+  color: #fff;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 6px #fff, 0 0 26px rgba(var(--tier-rgb), 0.7);
+  animation: tc-rise 520ms ease-out 220ms both;
+}
+.tier-clear[data-finale='true'] .tier-clear__title {
+  font-size: clamp(1.9rem, 9vw, 3.4rem);
+}
+
+.tier-clear__name {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-display);
+  font-size: 12px; letter-spacing: 0.18em;
+  color: var(--tier-c);
+  animation: tc-rise 520ms ease-out 300ms both;
+}
+.tier-clear__ace {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-arcade);
+  font-size: 22px; letter-spacing: 0.14em;
+  color: var(--yellow-300);
+  text-shadow: 0 0 10px rgba(255, 227, 90, 0.6);
+  animation: tc-rise 520ms ease-out 360ms both, arc-flash 1.4s steps(2) 900ms infinite;
+}
+
+.tier-clear__flavor {
+  margin: var(--space-4) auto 0;
+  max-width: 42ch;
+  font-family: var(--font-arcade);
+  font-size: 19px; line-height: 1.5; letter-spacing: 0.03em;
+  color: var(--fg-soft);
+  animation: tc-rise 520ms ease-out 380ms both;
+}
+
+.tier-clear__stats {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-5) 0;
+  border: 2px solid rgba(var(--tier-rgb), 0.35);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.4);
+  animation: tc-rise 520ms ease-out 440ms both;
+}
+.tier-clear__stats > div {
+  display: grid; gap: 5px; justify-items: center;
+  padding: var(--space-3) var(--space-2);
+  border-left: 2px solid rgba(var(--tier-rgb), 0.2);
+}
+.tier-clear__stats > div:first-child { border-left: 0; }
+.tier-clear__stats dt {
+  font-family: var(--font-display); font-size: 8px;
+  letter-spacing: 0.16em; color: var(--steel-400);
+}
+.tier-clear__stats dd {
+  margin: 0;
+  font-family: var(--font-display); font-size: 17px;
+  color: var(--tier-c);
+  text-shadow: 0 0 8px rgba(var(--tier-rgb), 0.5);
+}
+
+.tier-clear__actions {
+  display: flex; flex-wrap: wrap; gap: var(--space-3);
+  justify-content: center;
+  animation: tc-rise 520ms ease-out 500ms both;
+}
+
+@keyframes tc-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tc-rays-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tc-spin { to { transform: rotate(360deg); } }
+@keyframes tc-flash {
+  0% { opacity: 0; transform: scale(0.3); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.1); }
+}
+@keyframes tc-particle {
+  0%   { transform: translate(0, 0) scale(0) rotate(0); opacity: 0; }
+  10%  { opacity: 1; }
+  22%  { transform: translate(calc(var(--tx) * 0.35), calc(var(--ty) * 0.35)) scale(1) rotate(calc(var(--rot) * 0.3)); }
+  100% { transform: translate(var(--tx), calc(var(--ty) + 240px)) scale(0.5) rotate(var(--rot)); opacity: 0; }
+}
+@keyframes tc-flyby {
+  0%   { transform: translate(-22vw, 40px) rotate(8deg) scale(0.8); opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: translate(122vw, -60px) rotate(8deg) scale(1.1); opacity: 0; }
+}
+@keyframes tc-pop {
+  from { opacity: 0; transform: translateY(18px) scale(0.92); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes tc-stamp {
+  from { opacity: 0; transform: scale(0.2) rotate(-12deg); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes tc-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (max-width: 480px) {
+  .tier-clear__stats dd { font-size: 15px; }
+}
+
+/* Reduced motion: keep the interstitial and its info, drop the spectacle. */
+@media (prefers-reduced-motion: reduce) {
+  .tier-clear__rays,
+  .tier-clear__flash,
+  .tier-clear__particles,
+  .tier-clear__ship { display: none; }
+  .tier-clear__backdrop,
+  .tier-clear__panel,
+  .tier-clear__seal,
+  .tier-clear__title,
+  .tier-clear__name,
+  .tier-clear__ace,
+  .tier-clear__flavor,
+  .tier-clear__stats,
+  .tier-clear__actions { animation: none; }
 }

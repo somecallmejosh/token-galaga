@@ -14,7 +14,7 @@ const totalXp = levels.reduce((sum, l) => sum + (l.rewards?.xp ?? 0), 0);
       </div>
       <div class="hud__col hud__col--center">
         <p class="hud__key">HIGH SCORE</p>
-        <p class="hud__val">{totalXp.toString().padStart(2, '0')}0000</p>
+        <p class="hud__val odometer" data-countup>{totalXp.toString().padStart(2, '0')}0000</p>
       </div>
       <div class="hud__col hud__col--right">
         <p class="hud__key">SECTOR</p>
@@ -24,7 +24,7 @@ const totalXp = levels.reduce((sum, l) => sum + (l.rewards?.xp ?? 0), 0);
 
     <div class="cabinet__stage">
       <aside class="dossier" aria-label="Pilot dossier">
-        <p class="dossier__tag">— PILOT DOSSIER —</p>
+        <p class="dossier__tag">// PILOT DOSSIER</p>
 
         <div class="dossier__frame">
           <div class="dossier__cell" aria-hidden="true">
@@ -78,11 +78,11 @@ const totalXp = levels.reduce((sum, l) => sum + (l.rewards?.xp ?? 0), 0);
           <span class="marquee-title__text">TOKEN ADVENTURE</span>
           <span class="marquee-title__bracket" aria-hidden="true">]</span>
         </h1>
-        <p class="cabinet__subtitle">— a coding arcade in deep space —</p>
+        <p class="cabinet__subtitle">// a coding arcade in deep space</p>
 
         <p class="cabinet__lede">
           You are the pilot. Each sector teaches one piece of the W3C Design
-          Tokens Format spec — from naming a single decision, through groups,
+          Tokens Format spec, from naming a single decision, through groups,
           aliases, and composite types, to wiring a tokens.json into a real UI
           and auditing a broken library. Clear the wave, log the intel, level
           up your rank.
@@ -100,11 +100,11 @@ const totalXp = levels.reduce((sum, l) => sum + (l.rewards?.xp ?? 0), 0);
 
         <ul class="cabinet__meta" role="list">
           <li>
-            <span class="cabinet__meta-num">{levels.length}</span>
+            <span class="cabinet__meta-num odometer" data-countup>{levels.length}</span>
             <span>SECTORS</span>
           </li>
           <li>
-            <span class="cabinet__meta-num">01</span>
+            <span class="cabinet__meta-num odometer" data-countup>01</span>
             <span>WORLD</span>
           </li>
           <li>
@@ -122,13 +122,35 @@ const totalXp = levels.reduce((sum, l) => sum + (l.rewards?.xp ?? 0), 0);
 
   <section id="starchart" class="starchart-section" aria-labelledby="starchart-title">
     <header class="starchart-section__header">
-      <p class="starchart-section__eyebrow">— WORLD 1 · MISSION SELECT —</p>
+      <p class="starchart-section__eyebrow">// WORLD 1 · MISSION SELECT</p>
       <h2 id="starchart-title" class="starchart-section__title">THE&nbsp;TOKEN&nbsp;BELT</h2>
       <p class="starchart-section__lede">
-        Eight sectors charting the W3C Design Tokens Format — naming
-        decisions, groups, aliases, types, composites, and the build pipeline
-        that ships them to a UI.
+        {levels.length} sectors charting the W3C Design Tokens Format, from
+        naming a single decision, through groups, aliases, types and composites,
+        to the build pipeline, theming, and a final audit. Three difficulty arcs.
+        Hover a beacon to read its mission dossier.
       </p>
+
+      <ul class="tier-legend" role="list" aria-label="Difficulty arcs">
+        <li class="tier-legend__item" data-tier="beginner">
+          <span class="tier-legend__pips" aria-hidden="true"><i></i></span>
+          <span class="tier-legend__rank">I</span>
+          <span class="tier-legend__name">BEGINNER</span>
+          <span class="tier-legend__count">{levels.filter((l) => l.tier === 'beginner').length}</span>
+        </li>
+        <li class="tier-legend__item" data-tier="intermediate">
+          <span class="tier-legend__pips" aria-hidden="true"><i></i><i></i></span>
+          <span class="tier-legend__rank">II</span>
+          <span class="tier-legend__name">INTERMEDIATE</span>
+          <span class="tier-legend__count">{levels.filter((l) => l.tier === 'intermediate').length}</span>
+        </li>
+        <li class="tier-legend__item" data-tier="expert">
+          <span class="tier-legend__pips" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="tier-legend__rank">III</span>
+          <span class="tier-legend__name">EXPERT</span>
+          <span class="tier-legend__count">{levels.filter((l) => l.tier === 'expert').length}</span>
+        </li>
+      </ul>
     </header>
 
     <WorldMap />
@@ -150,6 +172,27 @@ const totalXp = levels.reduce((sum, l) => sum + (l.rewards?.xp ?? 0), 0);
                   'ACE';
       document.querySelectorAll('.js-rank').forEach((el) => {
         el.textContent = rank;
+      });
+
+      // Arcade score count-up - readouts spin up from zero on load.
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.querySelectorAll('[data-countup]').forEach((el) => {
+        const raw = (el.textContent || '').trim();
+        const target = parseInt(raw.replace(/\D/g, ''), 10);
+        if (!isFinite(target)) return;
+        const pad = raw.length;
+        if (reduce) { el.textContent = raw; return; }
+        const dur = 1100;
+        const start = performance.now();
+        const tick = (now) => {
+          const t = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = String(Math.round(target * eased)).padStart(pad, '0');
+          if (t < 1) requestAnimationFrame(tick);
+          else el.textContent = raw;
+        };
+        el.textContent = '0'.padStart(pad, '0');
+        requestAnimationFrame(tick);
       });
     })();
   </script>

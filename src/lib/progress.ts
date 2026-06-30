@@ -14,9 +14,11 @@ export type Progress = {
     snippet: string;
   }>;
   totalXp: number;
+  /** Tiers whose "arc cleared" celebration has already played (show once). */
+  celebrated: Record<string, boolean>;
 };
 
-const empty = (): Progress => ({ completed: {}, spellbook: [], totalXp: 0 });
+const empty = (): Progress => ({ completed: {}, spellbook: [], totalXp: 0, celebrated: {} });
 
 export function loadProgress(): Progress {
   if (typeof localStorage === 'undefined') return empty();
@@ -54,6 +56,18 @@ export function markCompleted(
   }
   save(p);
   return p;
+}
+
+/**
+ * Mark a tier's celebration as played. Returns true only the first time it is
+ * called for that tier, so the interstitial fires exactly once per tier.
+ */
+export function celebrateTierOnce(tier: string): boolean {
+  const p = loadProgress();
+  if (p.celebrated[tier]) return false;
+  p.celebrated[tier] = true;
+  save(p);
+  return true;
 }
 
 export function resetProgress() {

@@ -13,15 +13,17 @@ npm run dev
 
 Open <http://localhost:4321>.
 
-## What's here (MVP)
+## What's here
 
-The **beginner arc** — five quests:
+A **20-quest curriculum** on the W3C Design Tokens Format, targeting the **stable 2025.10 spec** (object-form `dimension`/`duration`/`color`).
 
-1. **The Mute Button** — semantic HTML & visible focus rings
-2. **The Faded Sign** — color contrast & design tokens
-3. **The Crooked Card** — box model & a spacing scale
-4. **The Tangled Stack** — layout primitives
-5. **The Silent Form** *(boss)* — accessible forms
+**Beginner** (1–7): why tokens exist · `$value`/`$type` · naming & path rules · the color object · groups & `$type` inheritance · `$description` · consuming semantic tokens.
+
+**Intermediate** (8–14): aliases · three-tier (global → semantic → component) architecture · token types & canonical value shapes · composites — typography, border, shadow (+ multi-shadow), gradient & transition.
+
+**Expert** (15–20): the translation pipeline (tokens.json → CSS) · alias integrity (dangling & circular detection) · color spaces & wide gamut · theming/modes (a tooling convention, *not* spec) · legacy → 2025.10 migration · the audit boss.
+
+> Spec note: as of 2025.10, `dimension` and `duration` values are objects (`{ value, unit }`) and `color` is an object (`{ colorSpace, components, alpha?, hex? }`). Component channels are 0–1, not 0–255.
 
 Each quest:
 
@@ -57,8 +59,8 @@ src/
 │   └── WorldMap.astro
 ├── levels/
 │   ├── types.ts              # Level + Assertion schema
-│   ├── 01-mute-button.ts ... 05-silent-form.ts
-│   └── index.ts
+│   ├── 01-hardcoded-hellscape.ts ... 20-audit-the-library.ts
+│   └── index.ts              # ordered level registry
 ├── lib/
 │   ├── sandbox-runtime.ts    # Built srcdoc + in-iframe assertion runner
 │   ├── test-runner.ts        # Host-side postMessage bridge
@@ -75,15 +77,13 @@ src/
 2. Add it to `src/levels/index.ts`.
 3. That's it — the world map and quest router pick it up automatically.
 
-The `Assertion` union in `src/levels/types.ts` is the DSL: `selectorExists`, `tagName`, `notTagName`, `computedStyle`, `contrast`, `hasAttribute`, `axe`, `keyboardReachable`, `textMatches`. All are serializable so they can cross the iframe `postMessage` boundary.
+The `Assertion` union in `src/levels/types.ts` is the DSL. DOM/a11y checks: `selectorExists`, `tagName`, `notTagName`, `computedStyle`, `contrast`, `hasAttribute`, `axe`, `keyboardReachable`, `textMatches`. Design-token checks (run against the parsed `window.__tokens`): `tokenJsonValid`, `tokenHasPath`, `tokenFieldEquals`, `tokenTypeMatches` (honours group `$type` inheritance), `tokenAliasResolves` (follows `{alias}` chains), and `cssVarFromToken`. All are serializable so they can cross the iframe `postMessage` boundary.
+
+A level's `starter` may include a `tokens` field (W3C Design Tokens JSON); the sandbox parses it onto `window.__tokens` before tests run. Note `tokenFieldEquals` compares object `$value`s by their compact `JSON.stringify` form, so regex assertions on object values must tolerate no whitespace (use `\s*`).
 
 ## Future arcs (not yet built)
 
-**Intermediate** — React state, hooks, controlled vs. uncontrolled, composition, prop drilling vs. context, Suspense, error boundaries, custom hooks.
-
-**Expert** — design-system at scale (Style Dictionary, multi-brand tokens), automated a11y testing (axe + jest-axe + Playwright), perf (CLS, LCP, INP budgets), Storybook stories as docs, npm publishing.
-
-The MVP exists to validate the core gameplay loop. Once it feels good, those arcs can be authored by writing more level files — no engine changes required.
+Candidate additions, authorable as pure level files (no engine changes): `$extensions` vendor namespacing & deprecation, `strokeStyle` dual-form, multi-brand token sets, Style Dictionary platform transforms, and a token-diff/visual-regression quest.
 
 ## License
 
